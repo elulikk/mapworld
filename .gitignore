@@ -1,0 +1,8 @@
+# Claves y builds de Android: NO subir (el APK va en GitHub Releases)
+android/*.keystore
+android/*.apk
+android/*.idsig
+android/build/
+
+# Configuración local
+.claude/

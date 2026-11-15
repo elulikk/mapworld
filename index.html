@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MapWorld – Creá mapas de mundos</title>
+  <meta name="description" content="MapWorld: creá mapas de mundos, pueblos y lugares reales con distintos estilos. Instalalo en tu PC o celular.">
+  <meta name="theme-color" content="#1f3a5f">
+  <link rel="icon" href="app/icons/icon-192.png">
+  <style>
+    :root{--bg:#f4efe3;--ink:#2a2418;--mut:#6b6250;--card:#fffaf0;--line:#d9ceb4;--brand:#1f3a5f;--acc:#b5532f}
+    @media (prefers-color-scheme:dark){:root{--bg:#14202f;--ink:#f1ead8;--mut:#a9b3c2;--card:#1c2b3f;--line:#2f4260;--brand:#e2cd98;--acc:#e58a5f}}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+    .wrap{max-width:760px;margin:0 auto;padding:0 16px}
+    header{text-align:center;padding:56px 0 28px}
+    header img{width:96px;height:96px;border-radius:22px}
+    h1{margin:16px 0 8px;font-size:clamp(2rem,6vw,3rem);color:var(--brand);line-height:1.1}
+    header p{margin:0 auto;max-width:520px;color:var(--mut);font-size:1.1rem}
+    .cta{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:28px 0 8px}
+    .btn{display:inline-flex;align-items:center;gap:8px;padding:13px 22px;border-radius:12px;border:2px solid var(--brand);background:transparent;color:var(--brand);font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
+    .btn.primary{background:var(--brand);color:var(--bg)}
+    .btn:hover{filter:brightness(1.1)}
+    .btn[hidden]{display:none}
+    .note{text-align:center;color:var(--mut);font-size:.9rem;min-height:1.4em;margin:6px 0 0}
+    section{margin:36px 0}
+    h2{font-size:1.3rem;color:var(--brand);margin:0 0 12px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+    .card b{display:block;margin-bottom:4px}
+    .card span{color:var(--mut);font-size:.95rem}
+    ol{padding-left:22px;margin:0}
+    li{margin:6px 0}
+    footer{text-align:center;color:var(--mut);font-size:.85rem;padding:24px 0 40px}
+    footer a{color:inherit}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <img src="app/icons/icon-512.png" alt="Logo de MapWorld">
+      <h1>MapWorld</h1>
+      <p>Creá mapas de mundos, pueblos y lugares reales, con el estilo que quieras. Gratis y sin cuenta.</p>
+      <div class="cta">
+        <button class="btn primary" id="install" hidden>⬇️ Instalar en esta PC</button>
+        <a class="btn" href="app/">🌐 Abrir en el navegador</a>
+        <a class="btn" id="apk" href="#">📱 Descargar para Android (APK)</a>
+      </div>
+      <p class="note" id="note"></p>
+    </header>
+
+    <section>
+      <h2>Qué podés hacer</h2>
+      <div class="grid">
+        <div class="card"><b>🌍 Mundos y pueblos</b><span>Generá continentes, archipiélagos o pueblos al azar, o empezá desde cero.</span></div>
+        <div class="card"><b>📍 Lugares reales</b><span>Transformá una zona real del mundo en un mapa dibujado.</span></div>
+        <div class="card"><b>🎨 Muchos estilos</b><span>Cambiá el aspecto del mapa en un clic.</span></div>
+        <div class="card"><b>🖼️ Exportá</b><span>Guardá tu mapa y exportalo como imagen PNG.</span></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Cómo instalarlo en la PC</h2>
+      <ol>
+        <li>Abrí esta página con <b>Chrome</b> o <b>Edge</b>.</li>
+        <li>Tocá <b>“Instalar en esta PC”</b> (o el ícono de instalar en la barra de direcciones).</li>
+        <li>Listo: queda como un programa más, con ícono y funciona sin conexión.</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>Android</h2>
+      <ol>
+        <li>Tocá <b>“Descargar para Android”</b> desde el celular.</li>
+        <li>Abrí el archivo descargado y permití instalar desde esta fuente si Android lo pide.</li>
+      </ol>
+    </section>
+
+    <footer>Los datos de lugares reales son © colaboradores de OpenStreetMap (ODbL).</footer>
+  </div>
+
+  <script>
+    // Link al APK en GitHub Releases, deducido de la URL (usuario.github.io/repo).
+    (function () {
+      var apk = document.getElementById('apk');
+      var m = location.hostname.match(/^(.+)\.github\.io$/);
+      var repo = location.pathname.split('/').filter(Boolean)[0];
+      if (m && repo) {
+        apk.href = 'https://github.com/' + m[1] + '/' + repo + '/releases/latest/download/MapWorld.apk';
+      } else {
+        apk.hidden = true;
+      }
+    })();
+
+    // Botón de instalar (PWA)
+    var deferred = null, btn = document.getElementById('install'), note = document.getElementById('note');
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault(); deferred = e; btn.hidden = false;
+    });
+    btn.addEventListener('click', function () {
+      if (!deferred) return;
+      deferred.prompt();
+      deferred.userChoice.finally(function () { deferred = null; btn.hidden = true; });
+    });
+    window.addEventListener('appinstalled', function () { note.textContent = '¡Instalada! Buscá MapWorld en tu menú de inicio.'; });
+    if (matchMedia('(display-mode: standalone)').matches) { location.replace('app/'); }
+
+    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+      navigator.serviceWorker.register('app/sw.js', { scope: 'app/' }).catch(function () {});
+    }
+    setTimeout(function () {
+      if (btn.hidden && !/Chrome|Edg/.test(navigator.userAgent)) note.textContent = 'Para instalar en PC usá Chrome o Edge. En otros navegadores podés abrirla igual en el navegador.';
+    }, 800);
+  </script>
+</body>
+</html>
