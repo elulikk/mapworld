@@ -1202,6 +1202,9 @@
       const st = e.shiftKey ? 10 : 1, d = { ArrowLeft: [-st, 0], ArrowRight: [st, 0], ArrowUp: [0, -st], ArrowDown: [0, st] }[e.key];
       MW.props.nudge(d[0], d[1], !e.repeat);
     }
+    else if (!ctrl && (e.key === '+' || e.key === '=')) { $('zIn').click(); }
+    else if (!ctrl && (e.key === '-' || e.key === '_')) { $('zOut').click(); }
+    else if (!ctrl && e.key === '0') { fit(); }
     else if (e.key === 'Escape') { select(null); $('modal').classList.add('hidden'); }
     else if (e.key === ' ' && !spaceDown) { spaceDown = true; canvas.style.cursor = 'grab'; e.preventDefault(); }
     else if ((e.key === '[' || e.key === ']') && SIZE[tool.g]) {
