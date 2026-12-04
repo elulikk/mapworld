@@ -168,7 +168,7 @@
       sec.innerHTML = '<h3>' + grp.title + '</h3>';
       const box = document.createElement('div'); box.className = 'items';
       for (const it of grp.items) {
-        const b = document.createElement('button'); b.className = 'item'; b.title = it.label;
+        const b = document.createElement('button'); b.className = 'item'; b.title = it.label + ({ select: ' (V)', pan: ' (H)', erase: ' (E)' }[it.g] || '');
         if (it.ico) b.innerHTML = '<span class="ico">' + it.ico + '</span>';
         else { const c = document.createElement('canvas'); b.appendChild(c); it.canvas = c; preview(c, it); }
         b.appendChild(document.createTextNode(it.label));
@@ -1205,6 +1205,7 @@
     else if (!ctrl && (e.key === '+' || e.key === '=')) { $('zIn').click(); }
     else if (!ctrl && (e.key === '-' || e.key === '_')) { $('zOut').click(); }
     else if (!ctrl && e.key === '0') { fit(); }
+    else if (!ctrl && !e.altKey && ({ v: 'select', h: 'pan', e: 'erase' })[k]) { const g = ({ v: 'select', h: 'pan', e: 'erase' })[k]; setTool(g, ALL.find((i) => i.g === g).k); }
     else if (e.key === 'Escape') { select(null); $('modal').classList.add('hidden'); }
     else if (e.key === ' ' && !spaceDown) { spaceDown = true; canvas.style.cursor = 'grab'; e.preventDefault(); }
     else if ((e.key === '[' || e.key === ']') && SIZE[tool.g]) {
