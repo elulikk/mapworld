@@ -1195,7 +1195,7 @@
     if (ctrl && k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
     else if (ctrl && (k === 'y' || (k === 'z' && e.shiftKey))) { e.preventDefault(); redo(); }
     else if (ctrl && k === 's') { e.preventDefault(); $('bSave').click(); }
-    else if ((e.key === 'Delete' || e.key === 'Backspace') && selected) { e.preventDefault(); pushHistory(); removeObj(selected); changed(); }
+    else if ((e.key === 'Delete' || e.key === 'Backspace') && selected) { e.preventDefault(); pushHistory(); removeObj(selected); changed(); toast('Objeto borrado · Ctrl+Z para deshacer'); }
     else if (ctrl && k === 'd' && selected && MW.props) { e.preventDefault(); MW.props.duplicate(); }
     else if (selected && MW.props && e.key.indexOf('Arrow') === 0) {
       e.preventDefault();

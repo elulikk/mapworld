@@ -3,3 +3,4 @@
 - 2026-12-03: atajos de teclado de zoom (`+`, `-`, `0` para ver todo el mapa) con tooltips en los botones, para no depender del mouse al editar.
 - 2026-12-04: atajos de teclado para cambiar de herramienta (`V` mover, `H` mano, `E` borrar), con la letra en el tooltip; complementa los atajos de zoom y agiliza la edición.
 - 2026-12-05: aviso (toast) al deshacer/rehacer con cuántos pasos quedan; antes Ctrl+Z era silencioso y no se sabía si había hecho algo o si se acabó el historial.
+- 2026-12-07: aviso (toast) al borrar el objeto seleccionado con Supr/Backspace, con la pista de Ctrl+Z; antes el borrado por teclado era silencioso.
