@@ -33,6 +33,7 @@
     </div>
     <div class="spacer"></div>
     <div class="skins" id="skins" title="Estilo del mapa"></div>
+    <button id="bAbout" class="aboutBtn" title="Acerca de MapWorld y novedades">ⓘ</button>
   </header>
 
   <aside id="side">
@@ -102,6 +103,26 @@
         <button class="primary" id="realImport">✨ Transformar esta zona</button>
       </div>
       <small class="attrib">Datos del mapa: © colaboradores de OpenStreetMap (licencia ODbL). Necesita internet para importar.</small>
+    </div>
+  </div>
+
+  <div id="aboutModal" class="modal hidden">
+    <div class="card aboutCard">
+      <h2>🗺️ MapWorld <small class="ver">v1.1</small></h2>
+      <p>Creá mapas de fantasía, reinos y pueblos con estilo: pintá terreno, sumá bosques, montañas, ciudades, rutas y etiquetas, o transformá un lugar real. Todo queda en tu dispositivo.</p>
+      <div class="studio">Hecho por <b>Tiniebla Studio</b> · San Martín de los Andes, Argentina<br>
+        <a href="https://elulikk.github.io/tiniebla/mapworld/" target="_blank" rel="noopener">elulikk.github.io/tiniebla/mapworld</a></div>
+      <h3>Novedades</h3>
+      <ul class="changelog">
+        <li><b>08/12/2026</b> Ventana “Acerca de” con las novedades de la app.</li>
+        <li><b>07/12/2026</b> Aviso al borrar un objeto con Supr, con la pista de Ctrl+Z.</li>
+        <li><b>05/12/2026</b> Deshacer y rehacer avisan cuántos pasos quedan.</li>
+        <li><b>04/12/2026</b> Atajos de herramienta: V mover, H mano, E borrar.</li>
+        <li><b>03/12/2026</b> Atajos de zoom: +, − y 0 para ver todo el mapa.</li>
+        <li><b>15/11/2026</b> Primera versión: editor de mapas, estilos, plantillas, mundo real y app offline.</li>
+      </ul>
+      <small class="attrib">Datos del modo “Mundo real”: © colaboradores de OpenStreetMap (ODbL).</small>
+      <button class="close" id="aboutClose">Cerrar</button>
     </div>
   </div>
 

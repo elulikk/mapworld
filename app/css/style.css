@@ -145,6 +145,13 @@ button { font: inherit; cursor: pointer; }
 }
 .choices button:hover { border-color: var(--accent); background: #fff1dd; }
 .choices span { font-size: 26px; }
+#top .aboutBtn { width: 34px; height: 34px; border-radius: 50%; font-size: 17px; padding: 0; flex: none; }
+.card.aboutCard { width: min(520px, 92vw) !important; }
+.aboutCard .ver { font: 700 13px "Nunito"; color: var(--muted); }
+.aboutCard .studio { font-size: 14px; padding: 10px 12px; border-radius: 10px; background: rgba(0,0,0,.05); }
+.aboutCard .studio a { color: var(--accent); font-weight: 700; }
+.changelog { margin: 0; padding-left: 18px; font-size: 14px; display: grid; gap: 5px; }
+.changelog b { margin-right: 6px; }
 .close { margin-top: 14px; border: 0; background: transparent; color: var(--muted); font-weight: 700; }
 
 /* ---------- panel de propiedades ---------- */
