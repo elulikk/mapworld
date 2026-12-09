@@ -166,6 +166,7 @@
     A.objects().push(c);
     A.dirty(true, true);
     A.select(c);
+    if (A.toast) A.toast('Objeto duplicado · Ctrl+Z para deshacer');
   }
 
   let nudgeHist = false;
