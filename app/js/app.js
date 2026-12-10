@@ -803,6 +803,9 @@
   $('bAbout').onclick = () => $('aboutModal').classList.remove('hidden');
   $('aboutClose').onclick = () => $('aboutModal').classList.add('hidden');
   $('aboutModal').onclick = (e) => { if (e.target.id === 'aboutModal') $('aboutModal').classList.add('hidden'); };
+  $('aboutKeys').onclick = () => { $('aboutModal').classList.add('hidden'); $('keysModal').classList.remove('hidden'); };
+  $('keysClose').onclick = () => $('keysModal').classList.add('hidden');
+  $('keysModal').onclick = (e) => { if (e.target.id === 'keysModal') $('keysModal').classList.add('hidden'); };
   for (const b of document.querySelectorAll('[data-new]')) {
     b.onclick = () => { $('modal').classList.add('hidden'); generate(b.dataset.new); toast('¡Mapa nuevo listo!'); };
   }
@@ -1209,7 +1212,8 @@
     else if (!ctrl && (e.key === '-' || e.key === '_')) { $('zOut').click(); }
     else if (!ctrl && e.key === '0') { fit(); }
     else if (!ctrl && !e.altKey && ({ v: 'select', h: 'pan', e: 'erase' })[k]) { const g = ({ v: 'select', h: 'pan', e: 'erase' })[k]; setTool(g, ALL.find((i) => i.g === g).k); }
-    else if (e.key === 'Escape') { select(null); $('modal').classList.add('hidden'); $('aboutModal').classList.add('hidden'); }
+    else if (e.key === '?') { $('keysModal').classList.toggle('hidden'); }
+    else if (e.key === 'Escape') { select(null); $('modal').classList.add('hidden'); $('aboutModal').classList.add('hidden'); $('keysModal').classList.add('hidden'); }
     else if (e.key === ' ' && !spaceDown) { spaceDown = true; canvas.style.cursor = 'grab'; e.preventDefault(); }
     else if ((e.key === '[' || e.key === ']') && SIZE[tool.g]) {
       const cfg = SIZE[tool.g], f = e.key === ']' ? 1.15 : 1 / 1.15;

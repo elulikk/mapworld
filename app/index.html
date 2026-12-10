@@ -108,12 +108,14 @@
 
   <div id="aboutModal" class="modal hidden">
     <div class="card aboutCard">
-      <h2>🗺️ MapWorld <small class="ver">v1.1</small></h2>
+      <h2>🗺️ MapWorld <small class="ver">v1.2</small></h2>
       <p>Creá mapas de fantasía, reinos y pueblos con estilo: pintá terreno, sumá bosques, montañas, ciudades, rutas y etiquetas, o transformá un lugar real. Todo queda en tu dispositivo.</p>
       <div class="studio">Hecho por <b>Tiniebla Studio</b> · San Martín de los Andes, Argentina<br>
         <a href="https://elulikk.github.io/tiniebla/mapworld/" target="_blank" rel="noopener">elulikk.github.io/tiniebla/mapworld</a></div>
+      <button class="keysLink" id="aboutKeys">⌨️ Ver atajos de teclado <kbd>?</kbd></button>
       <h3>Novedades</h3>
       <ul class="changelog">
+        <li><b>10/12/2026</b> Ventana de atajos de teclado: apretá <b>?</b> para verlos todos.</li>
         <li><b>09/12/2026</b> Aviso al duplicar un objeto (Ctrl+D), con la pista de Ctrl+Z.</li>
         <li><b>08/12/2026</b> El botón Guardar muestra su atajo (Ctrl+S) al pasar el mouse.</li>
         <li><b>08/12/2026</b> Ventana “Acerca de” con las novedades de la app.</li>
@@ -125,6 +127,37 @@
       </ul>
       <small class="attrib">Datos del modo “Mundo real”: © colaboradores de OpenStreetMap (ODbL).</small>
       <button class="close" id="aboutClose">Cerrar</button>
+    </div>
+  </div>
+
+  <div id="keysModal" class="modal hidden">
+    <div class="card keysCard">
+      <h2>⌨️ Atajos de teclado</h2>
+      <p>Para editar más rápido sin ir a los botones.</p>
+      <h3>Archivo e historial</h3>
+      <dl class="keys">
+        <dt><kbd>Ctrl</kbd> <kbd>S</kbd></dt><dd>Guardar el mapa</dd>
+        <dt><kbd>Ctrl</kbd> <kbd>Z</kbd></dt><dd>Deshacer</dd>
+        <dt><kbd>Ctrl</kbd> <kbd>Y</kbd></dt><dd>Rehacer (también Ctrl+Shift+Z)</dd>
+      </dl>
+      <h3>Herramientas y vista</h3>
+      <dl class="keys">
+        <dt><kbd>V</kbd></dt><dd>Mover / seleccionar</dd>
+        <dt><kbd>H</kbd></dt><dd>Mano (desplazar el mapa)</dd>
+        <dt><kbd>E</kbd></dt><dd>Borrar</dd>
+        <dt><kbd>Espacio</kbd></dt><dd>Mantener para arrastrar el mapa</dd>
+        <dt><kbd>+</kbd> <kbd>−</kbd></dt><dd>Acercar / alejar</dd>
+        <dt><kbd>0</kbd></dt><dd>Ver todo el mapa</dd>
+        <dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>Achicar / agrandar el pincel</dd>
+      </dl>
+      <h3>Objeto seleccionado</h3>
+      <dl class="keys">
+        <dt><kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd></dt><dd>Mover de a poco (con Shift, más rápido)</dd>
+        <dt><kbd>Ctrl</kbd> <kbd>D</kbd></dt><dd>Duplicar</dd>
+        <dt><kbd>Supr</kbd></dt><dd>Borrar</dd>
+        <dt><kbd>Esc</kbd></dt><dd>Deseleccionar / cerrar ventanas</dd>
+      </dl>
+      <button class="close" id="keysClose">Cerrar</button>
     </div>
   </div>
 
