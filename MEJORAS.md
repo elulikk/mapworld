@@ -8,3 +8,4 @@
 - 2026-12-08: el tooltip del botón Guardar ahora indica el atajo Ctrl+S (ya existía pero no se descubría); entrada en el changelog y caché del service worker a v3.
 - 2026-12-09: aviso (toast) al duplicar un objeto (Ctrl+D o botón), con la pista de Ctrl+Z; era la última acción de edición silenciosa. Changelog actualizado y caché del service worker a v4.
 - 2026-12-10: ventana "Atajos de teclado" que se abre con `?` (o desde Acerca de) y lista todos los atajos agrupados; ya había muchos atajos pero solo se descubrían por tooltips. Changelog, versión v1.2 y caché del service worker a v5.
+- 2026-12-11: al abrir la app avisa con un toast que se recuperó el último mapa (antes aparecía sin explicación), y el autoguardado se hace al instante al cerrar u ocultar la app (antes esperaba 700 ms y se podía perder el último cambio, sobre todo en el celular). Changelog, versión v1.3 y caché del service worker a v6.

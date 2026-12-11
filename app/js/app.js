@@ -428,7 +428,7 @@
   function mapData() {
     return { app: 'MapWorld', v: 1, name: S.name, w: S.w, h: S.h, skin: S.skin, scale: S.scale, mpp: S.mpp || null, terrain: S.terrain.encode(), objects: JSON.parse(ser(S.objects)) };
   }
-  function autosave() { try { localStorage.setItem(KEY, JSON.stringify(mapData())); } catch (e) { /* sin almacenamiento */ } }
+  function autosave() { saveTimer = 0; try { localStorage.setItem(KEY, JSON.stringify(mapData())); } catch (e) { /* sin almacenamiento */ } }
   function loadData(d) {
     if (!d || d.app !== 'MapWorld' || !d.terrain) throw new Error('Archivo no válido');
     S.name = d.name || 'Mi mundo'; $('mapName').value = S.name;
@@ -1271,6 +1271,11 @@
   let loaded = false;
   try { const raw = localStorage.getItem(KEY); if (raw) { loadData(JSON.parse(raw)); loaded = true; } } catch (e) { /* nada guardado */ }
   if (!loaded) { generate('continent'); undoStack.length = 0; updUndo(); }
+  else toast('Se recuperó «' + S.name + '» de tu última sesión');
+  // Guardar ya mismo al cerrar u ocultar la app (el autoguardado espera 700 ms y se podía perder lo último)
+  const flush = () => { if (saveTimer) { clearTimeout(saveTimer); saveTimer = 0; autosave(); } };
+  window.addEventListener('pagehide', flush);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
   if (document.fonts) {
     Promise.all(MW.FONTS.map((f) => document.fonts.load(f).catch(() => null))).then(() => { R.dirty = true; refreshPreviews(); refreshSkinCards(); schedule(); });
   }
