@@ -23,7 +23,7 @@
     <div class="grp">
       <button id="bNew" title="Nuevo mapa">✨ Nuevo</button>
       <button id="bReal" title="Transformar un lugar real del mundo">🌍 Mundo real</button>
-      <button id="bOpen" title="Abrir un mapa guardado (Ctrl+O)">📂 Abrir</button>
+      <button id="bOpen" title="Abrir un mapa guardado (Ctrl+O, o arrastrá el archivo a la ventana)">📂 Abrir</button>
       <button id="bSave" title="Guardar el mapa en un archivo (Ctrl+S)">💾 Guardar</button>
       <button id="bExport" class="accent" title="Exportar como imagen PNG (Ctrl+E)">🖼️ Exportar PNG</button>
     </div>
@@ -108,13 +108,14 @@
 
   <div id="aboutModal" class="modal hidden">
     <div class="card aboutCard">
-      <h2>🗺️ MapWorld <small class="ver">v1.4</small></h2>
+      <h2>🗺️ MapWorld <small class="ver">v1.5</small></h2>
       <p>Creá mapas de fantasía, reinos y pueblos con estilo: pintá terreno, sumá bosques, montañas, ciudades, rutas y etiquetas, o transformá un lugar real. Todo queda en tu dispositivo.</p>
       <div class="studio">Hecho por <b>Tiniebla Studio</b> · San Martín de los Andes, Argentina<br>
         <a href="https://elulikk.github.io/tiniebla/mapworld/" target="_blank" rel="noopener">elulikk.github.io/tiniebla/mapworld</a></div>
       <button class="keysLink" id="aboutKeys">⌨️ Ver atajos de teclado <kbd>?</kbd></button>
       <h3>Novedades</h3>
       <ul class="changelog">
+        <li><b>13/12/2026</b> Arrastrá un mapa guardado (.json) a la ventana para abrirlo.</li>
         <li><b>12/12/2026</b> Nuevos atajos: Ctrl+O para abrir un mapa y Ctrl+E para exportar la imagen PNG.</li>
         <li><b>11/12/2026</b> Al abrir, avisa que se recuperó tu último mapa, y guarda al instante al cerrar la app.</li>
         <li><b>10/12/2026</b> Ventana de atajos de teclado: apretá <b>?</b> para verlos todos.</li>
@@ -139,7 +140,7 @@
       <h3>Archivo e historial</h3>
       <dl class="keys">
         <dt><kbd>Ctrl</kbd> <kbd>S</kbd></dt><dd>Guardar el mapa</dd>
-        <dt><kbd>Ctrl</kbd> <kbd>O</kbd></dt><dd>Abrir un mapa guardado</dd>
+        <dt><kbd>Ctrl</kbd> <kbd>O</kbd></dt><dd>Abrir un mapa guardado (o arrastralo a la ventana)</dd>
         <dt><kbd>Ctrl</kbd> <kbd>E</kbd></dt><dd>Exportar como imagen PNG</dd>
         <dt><kbd>Ctrl</kbd> <kbd>Z</kbd></dt><dd>Deshacer</dd>
         <dt><kbd>Ctrl</kbd> <kbd>Y</kbd></dt><dd>Rehacer (también Ctrl+Shift+Z)</dd>

@@ -455,15 +455,29 @@
     toast('Mapa guardado en Descargas');
   };
   $('bOpen').onclick = () => $('fileIn').click();
-  $('fileIn').onchange = (e) => {
-    const f = e.target.files[0]; if (!f) return;
+  function openFile(f) {
     const rd = new FileReader();
     rd.onload = () => {
-      try { pushHistory(); loadData(JSON.parse(rd.result)); changed(); toast('Mapa abierto'); }
+      try { pushHistory(); loadData(JSON.parse(rd.result)); changed(); fit(); toast('Mapa abierto: «' + S.name + '» · Ctrl+Z para volver'); }
       catch (err) { undoStack.pop(); updUndo(); toast('No pude abrir ese archivo'); }
     };
-    rd.readAsText(f); e.target.value = '';
+    rd.readAsText(f);
+  }
+  $('fileIn').onchange = (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    openFile(f); e.target.value = '';
   };
+  // Arrastrar un .mapworld.json sobre la ventana lo abre
+  const hasFiles = (e) => e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') >= 0;
+  let dragN = 0;
+  window.addEventListener('dragenter', (e) => { if (!hasFiles(e)) return; e.preventDefault(); dragN++; document.body.classList.add('dropping'); });
+  window.addEventListener('dragover', (e) => { if (!hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+  window.addEventListener('dragleave', (e) => { if (!hasFiles(e)) return; if (--dragN <= 0) { dragN = 0; document.body.classList.remove('dropping'); } });
+  window.addEventListener('drop', (e) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault(); dragN = 0; document.body.classList.remove('dropping');
+    const f = e.dataTransfer.files[0]; if (f) openFile(f);
+  });
   $('bExport').onclick = () => {
     toast('Generando imagen…');
     setTimeout(() => {
