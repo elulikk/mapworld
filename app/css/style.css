@@ -44,6 +44,8 @@ button { font: inherit; cursor: pointer; }
 #top button.accent { background: var(--accent); border-color: #d0714c; }
 #top button.accent:hover { background: #c9643d; }
 #top button:disabled { opacity: .35; cursor: default; }
+#top button.unsaved { position: relative; }
+#top button.unsaved::after { content: ""; position: absolute; top: 3px; right: 3px; width: 8px; height: 8px; border-radius: 50%; background: #f2b84b; box-shadow: 0 0 0 1.5px #1f3a5f; }
 .spacer { flex: 1; }
 .skins { position: relative; }
 #top .skinBtn { display: flex; align-items: center; gap: 8px; padding: 7px 12px; }

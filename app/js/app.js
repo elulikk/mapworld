@@ -424,7 +424,16 @@
   // ------------------------------------------------------------ guardado
   const KEY = 'mapworld.autosave.v1';
   let saveTimer = 0;
-  function changed() { clearTimeout(saveTimer); saveTimer = setTimeout(autosave, 700); }
+  function changed() { clearTimeout(saveTimer); saveTimer = setTimeout(autosave, 700); setUnsaved(true); }
+  // Indicador de cambios sin guardar en archivo: punto en Guardar y en el título de la pestaña
+  const UNSAVED_KEY = 'mapworld.unsaved.v1';
+  let unsaved = false;
+  function setUnsaved(v) {
+    if (v !== unsaved) { unsaved = v; try { localStorage.setItem(UNSAVED_KEY, v ? '1' : '0'); } catch (e) { /* sin almacenamiento */ } }
+    $('bSave').classList.toggle('unsaved', v);
+    $('bSave').title = 'Guardar el mapa en un archivo (Ctrl+S)' + (v ? ' · hay cambios sin guardar en archivo' : '');
+    document.title = (v ? '• ' : '') + (S.name || 'Mapa') + ' — MapWorld';
+  }
   function mapData() {
     return { app: 'MapWorld', v: 1, name: S.name, w: S.w, h: S.h, skin: S.skin, scale: S.scale, mpp: S.mpp || null, terrain: S.terrain.encode(), objects: JSON.parse(ser(S.objects)) };
   }
@@ -452,13 +461,14 @@
 
   $('bSave').onclick = () => {
     download(new Blob([JSON.stringify(mapData())], { type: 'application/json' }), fileName() + '.mapworld.json');
+    setUnsaved(false);
     toast('Mapa guardado en Descargas');
   };
   $('bOpen').onclick = () => $('fileIn').click();
   function openFile(f) {
     const rd = new FileReader();
     rd.onload = () => {
-      try { pushHistory(); loadData(JSON.parse(rd.result)); changed(); fit(); toast('Mapa abierto: «' + S.name + '» · Ctrl+Z para volver'); }
+      try { pushHistory(); loadData(JSON.parse(rd.result)); changed(); setUnsaved(false); fit(); toast('Mapa abierto: «' + S.name + '» · Ctrl+Z para volver'); }
       catch (err) { undoStack.pop(); updUndo(); toast('No pude abrir ese archivo'); }
     };
     rd.readAsText(f);
@@ -1286,8 +1296,9 @@
   buildSkins(); buildPalette(); buildTemplates(); markScale(); setTool('terrain', 'grass'); updUndo();
   let loaded = false;
   try { const raw = localStorage.getItem(KEY); if (raw) { loadData(JSON.parse(raw)); loaded = true; } } catch (e) { /* nada guardado */ }
-  if (!loaded) { generate('continent'); undoStack.length = 0; updUndo(); }
-  else toast('Se recuperó «' + S.name + '» de tu última sesión');
+  if (!loaded) { generate('continent'); undoStack.length = 0; updUndo(); setUnsaved(false); }
+  else { let u = false; try { u = localStorage.getItem(UNSAVED_KEY) === '1'; } catch (e) { /* nada */ } setUnsaved(u); }
+  if (loaded) toast('Se recuperó «' + S.name + '» de tu última sesión');
   // Guardar ya mismo al cerrar u ocultar la app (el autoguardado espera 700 ms y se podía perder lo último)
   const flush = () => { if (saveTimer) { clearTimeout(saveTimer); saveTimer = 0; autosave(); } };
   window.addEventListener('pagehide', flush);
