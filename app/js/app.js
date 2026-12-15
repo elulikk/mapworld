@@ -822,7 +822,13 @@
       box.appendChild(b);
     }
   }
-  $('bNew').onclick = () => $('modal').classList.remove('hidden');
+  $('bNew').onclick = () => {
+    // Si el mapa actual tiene cambios sin guardar en archivo, avisar y ofrecer guardarlo antes de reemplazarlo
+    $('newWarnName').textContent = '«' + (S.name || 'Mapa') + '»';
+    $('newWarn').classList.toggle('hidden', !unsaved);
+    $('modal').classList.remove('hidden');
+  };
+  $('newSaveFirst').onclick = () => { $('bSave').click(); $('newWarn').classList.add('hidden'); };
   $('modalClose').onclick = () => $('modal').classList.add('hidden');
   $('bAbout').onclick = () => $('aboutModal').classList.remove('hidden');
   $('aboutClose').onclick = () => $('aboutModal').classList.add('hidden');

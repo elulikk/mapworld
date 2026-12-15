@@ -66,6 +66,10 @@
     <div class="card">
       <h2>Nuevo mapa</h2>
       <p>¿Cómo querés empezar? El mapa actual se reemplaza (se puede deshacer con Ctrl+Z). Cada plantilla crea un mundo distinto cada vez.</p>
+      <div class="unsavedWarn hidden" id="newWarn">
+        <span>⚠️ <b id="newWarnName"></b> tiene cambios sin guardar en archivo.</span>
+        <button id="newSaveFirst">💾 Guardar primero</button>
+      </div>
       <h3>Plantillas</h3>
       <div class="tpls" id="tplList"></div>
       <h3>Desde cero</h3>
@@ -108,13 +112,14 @@
 
   <div id="aboutModal" class="modal hidden">
     <div class="card aboutCard">
-      <h2>🗺️ MapWorld <small class="ver">v1.6</small></h2>
+      <h2>🗺️ MapWorld <small class="ver">v1.7</small></h2>
       <p>Creá mapas de fantasía, reinos y pueblos con estilo: pintá terreno, sumá bosques, montañas, ciudades, rutas y etiquetas, o transformá un lugar real. Todo queda en tu dispositivo.</p>
       <div class="studio">Hecho por <b>Tiniebla Studio</b> · San Martín de los Andes, Argentina<br>
         <a href="https://elulikk.github.io/tiniebla/mapworld/" target="_blank" rel="noopener">elulikk.github.io/tiniebla/mapworld</a></div>
       <button class="keysLink" id="aboutKeys">⌨️ Ver atajos de teclado <kbd>?</kbd></button>
       <h3>Novedades</h3>
       <ul class="changelog">
+        <li><b>15/12/2026</b> Al crear un mapa nuevo, avisa si el actual tiene cambios sin guardar y deja guardarlo con un clic.</li>
         <li><b>14/12/2026</b> Un punto en el botón Guardar (y en la pestaña) avisa cuando hay cambios sin guardar en archivo.</li>
         <li><b>13/12/2026</b> Arrastrá un mapa guardado (.json) a la ventana para abrirlo.</li>
         <li><b>12/12/2026</b> Nuevos atajos: Ctrl+O para abrir un mapa y Ctrl+E para exportar la imagen PNG.</li>
