@@ -15,15 +15,20 @@
     this._glyphs = null;
     this._grain = {};
     this._stain = {};
+    // Resolución del lienzo intermedio (puntos por unidad del mapa). Mientras se pinta baja a la de
+    // la pantalla (modo borrador) y al soltar vuelve a la completa.
+    this.res = RES;
+    // Objetos que no se dibujan en el lienzo intermedio (los que se están arrastrando: van en la capa de arriba)
+    this.hidden = new Set();
   }
 
   Renderer.prototype.update = function () {
     if (!this.dirty) return false;
-    const st = this.state, W = Math.round(st.w * RES), H = Math.round(st.h * RES);
+    const st = this.state, r = this.res, W = Math.round(st.w * r), H = Math.round(st.h * r);
     if (this.cache.width !== W || this.cache.height !== H) { this.cache.width = W; this.cache.height = H; }
     const ctx = this.cache.getContext('2d');
-    ctx.setTransform(RES, 0, 0, RES, 0, 0);
-    this.draw(ctx);
+    ctx.setTransform(r, 0, 0, r, 0, 0);
+    this.draw(ctx, { paper: false });
     this.dirty = false;
     return true;
   };
@@ -38,8 +43,10 @@
   // Máscara de caminos, ríos, montañas y lugares: ahí no crecen árboles ni matas (claros en el bosque).
   Renderer.prototype._lineMask = function () {
     const st = this.state, mw = Math.ceil(st.w / 4), mh = Math.ceil(st.h / 4);
-    const c = document.createElement('canvas'); c.width = mw; c.height = mh;
-    const ctx = c.getContext('2d');
+    const c = this._maskCv || (this._maskCv = document.createElement('canvas'));
+    c.width = mw; c.height = mh;
+    // en memoria (no en la placa de video): se lee con getImageData y así no hay que esperar a la GPU
+    const ctx = c.getContext('2d', { willReadFrequently: true });
     ctx.scale(0.25, 0.25); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#000'; ctx.fillStyle = '#000';
     let any = false;
     for (const o of st.objects) {
@@ -144,8 +151,32 @@
     return (this._stain[key] = c);
   };
 
-  Renderer.prototype.draw = function (ctx) {
-    const st = this.state, sk = MW.SKINS[st.skin], T = st.terrain, W = st.w, H = st.h, D = MW.draw;
+  // Papel: grano, manchas y bordes quemados. Es igual siempre (solo depende del skin), así que no
+  // se rehace con cada cambio: se pone encima al mostrar el mapa (y en la exportación, dentro de draw).
+  Renderer.prototype.paper = function (ctx) {
+    const st = this.state, sk = MW.SKINS[st.skin], W = st.w, H = st.h;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
+    if (sk.paper.grain > 0 || sk.paper.stain) {
+      ctx.globalCompositeOperation = 'multiply';
+      if (sk.paper.grain > 0) { ctx.fillStyle = ctx.createPattern(this._grainCanvas(sk), 'repeat'); ctx.fillRect(0, 0, W, H); }
+      const stain = this._stainCanvas(sk);
+      if (stain) { ctx.imageSmoothingEnabled = true; ctx.drawImage(stain, 0, 0, W, H); }
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    if (!/,\s*0(\.0*)?\)$/.test(sk.paper.burn)) {
+      const gr = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.42, W / 2, H / 2, Math.hypot(W, H) / 2);
+      gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, sk.paper.burn);
+      ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+    }
+    ctx.restore();
+  };
+
+  Renderer.prototype.draw = function (ctx, opt) {
+    const st0 = this.state, sk = MW.SKINS[st0.skin], T = st0.terrain, W = st0.w, H = st0.h, D = MW.draw;
+    const withPaper = !opt || opt.paper !== false;
+    const hid = this.hidden;
+    const st = hid.size ? Object.assign({}, st0, { objects: st0.objects.filter((o) => !hid.has(o)) }) : st0;
     T.build();
     const G = this.glyphs();
 
@@ -207,17 +238,8 @@
       ctx.fillStyle = sk.terrain.land.fill; ctx.fill('evenodd');
     }
 
-    // papel: grano, manchas y bordes quemados
-    ctx.save();
-    ctx.globalCompositeOperation = 'multiply';
-    ctx.fillStyle = ctx.createPattern(this._grainCanvas(sk), 'repeat');
-    ctx.fillRect(0, 0, W, H);
-    const stain = this._stainCanvas(sk);
-    if (stain) { ctx.imageSmoothingEnabled = true; ctx.drawImage(stain, 0, 0, W, H); }
-    ctx.restore();
-    const gr = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.42, W / 2, H / 2, Math.hypot(W, H) / 2);
-    gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, sk.paper.burn);
-    ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+    // papel (en la vista se pone encima al mostrar; ver Renderer.paper)
+    if (withPaper) this.paper(ctx);
 
     // Pixel art: se reduce el mapa y se vuelve a agrandar sin suavizado (los textos quedan nítidos encima)
     if (sk.pixel) {

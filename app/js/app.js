@@ -348,14 +348,14 @@
         const fl = P.fl[0] + Math.floor(Math.random() * (P.fl[1] - P.fl[0] + 1));
         const o = { id: MW.uid(), t: 'bldg', kind: Math.random() < P.big ? 'big' : 'house', pts: pts };
         if (fl > 1) o.fl = fl;
-        S.objects.push(o); blds.push({ x: cx, y: cy, r: half * 0.85 }); added++;
+        S.objects.push(o); live(o, true); blds.push({ x: cx, y: cy, r: half * 0.85 }); added++;
       }
     }
     // los árboles que quedan debajo de los edificios nuevos se sacan
     if (added) {
       const fresh = blds.slice(-added);
       S.objects = S.objects.filter((o) => !(o.t === 'stamp' && /tree|pine|bush|sakura/.test(o.kind) && fresh.some((b) => Math.hypot(b.x - o.x, b.y - o.y) < b.r + 4)));
-      S.lineRev++; R.dirty = true; schedule();
+      S.lineRev++; // el mapa se rehace al soltar (settle)
     }
   }
 
@@ -376,9 +376,8 @@
       if (k !== 'rocks' && S.terrain.kindAt(x, y) === 1) continue;
       if (!near.every((o) => Math.hypot(o.x - x, (o.y - y) * 1.3) > (o.t === 'place' ? 40 : sp * 0.85))) continue;
       const o = { id: MW.uid(), t: 'stamp', kind: k, x: x, y: y, s: sizes.stamp * (0.85 + Math.random() * 0.3), seed: (Math.random() * 1e6) | 0 };
-      S.objects.push(o); near.push(o); added++;
+      S.objects.push(o); live(o, true); near.push(o); added++;
     }
-    if (added) { R.dirty = true; schedule(); }
   }
 
   let sizeHist = false;
@@ -861,10 +860,49 @@
   function screenPt(e) { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
   function toMap(e) { const p = screenPt(e); return { x: (p.x - view.ox) / view.z, y: (p.y - view.oy) / view.z, sx: p.x, sy: p.y }; }
 
+  // ---- rendimiento: capa viva y modo borrador
+  // Lo que se arrastra o se agrega con un pincel no se mete en el mapa en cada movimiento (eso obliga a
+  // redibujar todo): se dibuja encima, en la capa viva, y el mapa se rehace una sola vez al soltar.
+  // fresh = objeto nuevo (todavía no está en el mapa dibujado, no hace falta rehacerlo para sacarlo).
+  function live(o, fresh) {
+    if (R.hidden.has(o)) { schedule(); return; }
+    R.hidden.add(o);
+    if (!fresh) { draftOn(); R.dirty = true; }
+    schedule();
+  }
+  // Mientras se pinta o se arrastra, el mapa se dibuja a la resolución de la pantalla (no a la completa):
+  // se ve igual y cuesta hasta 4 veces menos. Al quedarse quieto un momento vuelve a la completa.
+  let hiresTimer = 0;
+  function draftOn() {
+    clearTimeout(hiresTimer); hiresTimer = 0;
+    const r = MW.clamp(Math.ceil(view.z * dpr * 4) / 4, 0.5, MW.RES);
+    if (r < R.res) { R.res = r; R.dirty = true; }
+  }
+  function hires() {
+    hiresTimer = 0;
+    if (drag && drag.type !== 'pan') { hiresTimer = setTimeout(hires, 350); return; }
+    if (R.res !== MW.RES) { R.res = MW.RES; R.dirty = true; schedule(); }
+  }
+  function settle() {
+    if (R.hidden.size) { R.hidden.clear(); R.dirty = true; }
+    if (R.res !== MW.RES && !hiresTimer) hiresTimer = setTimeout(hires, 350);
+    schedule();
+  }
+  function drawLive(ctx, sk) {
+    const list = [...R.hidden], maxY = (o) => { let m = -1e9; for (let i = 1; i < o.pts.length; i += 2) if (o.pts[i] > m) m = o.pts[i]; return m; };
+    const key = (o) => (o.t === 'line' ? -2e9 : o.t === 'bldg' ? -1e9 + maxY(o) : o.t === 'label' ? 2e9 : o.y);
+    list.sort((a, b) => key(a) - key(b));
+    for (const o of list) {
+      D.withProps(ctx, o, () => D.object(ctx, sk, o));
+      if (o.t === 'line' && o.name) D.withProps(ctx, o, () => D.lineName(ctx, sk, o));
+    }
+  }
+
   let raf = 0;
   function schedule() { if (!raf) raf = requestAnimationFrame(frame); }
   function frame() {
     raf = 0;
+    if (!drag && (R.hidden.size || (R.res !== MW.RES && !hiresTimer))) settle(); // p. ej. un pellizco cortó el trazo
     R.update();
     const ctx = vctx, cw = canvas.width / dpr, ch = canvas.height / dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -876,6 +914,9 @@
     ctx.setTransform(dpr * view.z, 0, 0, dpr * view.z, dpr * view.ox, dpr * view.oy);
     ctx.imageSmoothingEnabled = !MW.SKINS[S.skin].pixel; ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(R.cache, 0, 0, W, H);
+    const sk = MW.SKINS[S.skin];
+    if (R.hidden.size) { ctx.imageSmoothingEnabled = true; drawLive(ctx, sk); }
+    R.paper(ctx);
     overlays(ctx);
     $('zVal').textContent = Math.round(view.z * 100) + '%';
   }
@@ -999,8 +1040,8 @@
     if (ch) { R.dirty = true; schedule(); }
   }
   function addStamp(x, y) {
-    S.objects.push({ id: MW.uid(), t: 'stamp', kind: tool.k, x: x, y: y, s: sizes.stamp * (0.88 + Math.random() * 0.24), seed: (Math.random() * 1e6) | 0 });
-    R.dirty = true; schedule();
+    const o = { id: MW.uid(), t: 'stamp', kind: tool.k, x: x, y: y, s: sizes.stamp * (0.88 + Math.random() * 0.24), seed: (Math.random() * 1e6) | 0 };
+    S.objects.push(o); live(o, true);
   }
   function eraseAt(p) {
     const r = sizes.erase;
@@ -1106,7 +1147,7 @@
     }
     if (e.button !== 0) return;
     switch (tool.g) {
-      case 'terrain': pushHistory(); drag = { type: 'paint', last: p }; paintSeg(p, p); break;
+      case 'terrain': pushHistory(); draftOn(); drag = { type: 'paint', last: p }; paintSeg(p, p); break;
       case 'line': drag = { type: 'line', pts: [p.x, p.y] }; break;
       case 'stamp':
         pushHistory();
@@ -1116,13 +1157,13 @@
       case 'place': {
         pushHistory();
         const o = { id: MW.uid(), t: 'place', kind: tool.k, x: p.x, y: p.y, s: sizes.place };
-        S.objects.push(o); R.dirty = true; schedule();
+        S.objects.push(o); live(o, true);
         drag = { type: 'move', obj: o, last: p, hist: true };
         break;
       }
       case 'label': openLabel(p, null); break;
       case 'bbrush': pushHistory(); genBuildings(p); drag = { type: 'bbrush', last: p }; break;
-      case 'erase': drag = { type: 'erase', hist: false }; eraseAt(p); break;
+      case 'erase': draftOn(); drag = { type: 'erase', hist: false }; eraseAt(p); break;
       case 'select': {
         const o = hitTest(p); select(o);
         if (o) drag = { type: 'move', obj: o, last: p, hist: false };
@@ -1174,7 +1215,7 @@
         if (!drag.hist) { pushHistory(); drag.hist = true; }
         if (o.t === 'line' || o.t === 'bldg') { for (let i = 0; i < o.pts.length; i += 2) { o.pts[i] += dx; o.pts[i + 1] += dy; } S.lineRev++; }
         else { o.x += dx; o.y += dy; }
-        drag.last = p; R.dirty = true; schedule();
+        drag.last = p; live(o);
         if (MW.props) MW.props.update();
         break;
       }
@@ -1183,6 +1224,7 @@
   function endDrag() {
     if (!drag) return;
     const d = drag; drag = null;
+    settle();
     if (d.type === 'pan') { canvas.style.cursor = tool.g === 'pan' ? 'grab' : tool.g === 'select' ? 'default' : 'crosshair'; return; }
     if (d.type === 'line') {
       if (d.pts.length >= 4 && MW.polyLength(d.pts) > 8) {

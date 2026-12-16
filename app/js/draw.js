@@ -222,26 +222,66 @@
     water: 'M-7 0Q-3.5 -4 0 0Q3.5 -4 7 0',
   };
   const GLYPH_P = {};
+  // Sprites de bioma: cada glifo (árbol, pino, matas, olas…) se dibuja UNA vez por skin, tamaño y resolución
+  // en una hoja, y después se estampa con drawImage (la placa de video copia miles en lote, en vez de
+  // trazar miles de curvas). Los árboles usan NVAR variantes de forma, elegidas por la semilla de cada uno.
+  const NVAR = 16, SHEETS = {};
+  function sheet(key, n, box, scale, paint) {
+    let sh = SHEETS[key];
+    if (sh) return sh;
+    const cols = Math.min(n, 8), rows = Math.ceil(n / cols);
+    const cw = Math.ceil(box.w * scale), ch = Math.ceil(box.h * scale);
+    const c = document.createElement('canvas'); c.width = cw * cols; c.height = ch * rows;
+    const x = c.getContext('2d');
+    for (let i = 0; i < n; i++) {
+      x.setTransform(scale, 0, 0, scale, (i % cols) * cw + box.ox * scale, ((i / cols) | 0) * ch + box.oy * scale);
+      paint(x, i);
+    }
+    sh = SHEETS[key] = { c: c, cw: cw, ch: ch, cols: cols, box: box, scale: scale };
+    return sh;
+  }
+  // Escala real del lienzo (para que el sprite quede nítido: vista 1,5x, exportación 2x…)
+  function ctxScale(ctx) {
+    const m = ctx.getTransform();
+    return Math.min(4, Math.max(0.5, Math.ceil(Math.hypot(m.a, m.b) * 4) / 4));
+  }
+  function stamp(ctx, sh, i, x, y, sc) {
+    const b = sh.box, col = i % sh.cols, row = (i / sh.cols) | 0;
+    // ajustado a la grilla de píxeles del lienzo, así no se ve borroso
+    const dx = Math.round((x - b.ox) * sc) / sc, dy = Math.round((y - b.oy) * sc) / sc;
+    ctx.drawImage(sh.c, col * sh.cw, row * sh.ch, sh.cw, sh.ch, dx, dy, sh.cw / sh.scale, sh.ch / sh.scale);
+  }
+
   D.biome = function (ctx, sk, kind, pts, k) {
     const g = sk.terrain[kind].glyph;
     k = k || 1;
     if (!g || !pts.length) return;
+    const sc = ctxScale(ctx), sm = ctx.imageSmoothingEnabled;
+    ctx.imageSmoothingEnabled = true;
     if (kind === 'forest') {
+      const m = 10 * k + 4 + 2 * sk.lw, box = { w: 2 * m, h: 18 * k + 8 + 4 * sk.lw, ox: m, oy: 18 * k + 4 + 2 * sk.lw };
+      const sh = sheet(sk.id + ':forest:' + k + ':' + sc, NVAR * 2, box, sc, (c, i) => {
+        const seed = (i % NVAR) * 7919 + 13;
+        if (i < NVAR) D.pine(c, sk, 0, 0, 0.62 * k, seed, g.fill, g.stroke, g.lw);
+        else D.tree(c, sk, 0, 0, 0.8 * k, seed, g.fill, g.stroke, g.lw);
+      });
       for (let i = 0; i < pts.length; i += 3) {
-        const x = pts[i], y = pts[i + 1], h = pts[i + 2];
-        if (h < 0.3) D.pine(ctx, sk, x, y, 0.62 * k, (h * 1e6) | 0, g.fill, g.stroke, g.lw);
-        else D.tree(ctx, sk, x, y, 0.8 * k, (h * 1e6) | 0, g.fill, g.stroke, g.lw);
+        const h = pts[i + 2], v = ((h * 1e6) | 0) % NVAR;
+        stamp(ctx, sh, h < 0.3 ? v : NVAR + v, pts[i], pts[i + 1], sc);
       }
+      ctx.imageSmoothingEnabled = sm;
       return;
     }
     const get = (n) => GLYPH_P[n] || (GLYPH_P[n] = new Path2D(GLYPH[n]));
-    const path = new Path2D(), m = new DOMMatrix();
-    for (let i = 0; i < pts.length; i += 3) {
-      m.a = k; m.d = k; m.e = pts[i]; m.f = pts[i + 1];
-      path.addPath(get(kind === 'desert' && pts[i + 2] > 0.5 ? 'desert2' : kind), m);
-    }
-    ctx.strokeStyle = g.stroke; ctx.lineWidth = g.lw * Math.sqrt(k); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    ctx.stroke(path);
+    const lw = g.lw * Math.sqrt(k), m = 11 * k + lw + 2, box = { w: 2 * m, h: 2 * m, ox: m, oy: m };
+    const names = kind === 'desert' ? ['desert', 'desert2'] : [kind];
+    const sh = sheet(sk.id + ':' + kind + ':' + k + ':' + sc + ':' + g.stroke, names.length, box, sc, (c, i) => {
+      c.scale(k, k);
+      c.strokeStyle = g.stroke; c.lineWidth = lw / k; c.lineCap = 'round'; c.lineJoin = 'round';
+      c.stroke(get(names[i]));
+    });
+    for (let i = 0; i < pts.length; i += 3) stamp(ctx, sh, kind === 'desert' && pts[i + 2] > 0.5 ? 1 : 0, pts[i], pts[i + 1], sc);
+    ctx.imageSmoothingEnabled = sm;
   };
 
   // ---------------------------------------------------------------- lugares
