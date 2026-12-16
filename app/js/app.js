@@ -1026,18 +1026,28 @@
   li.addEventListener('blur', () => closeLabel(true));
 
   // ------------------------------------------------------------ acciones de dibujo
+  const PAINT_PAD = 96;
   function paintSeg(a, b) {
     const r = sizes.terrain, kind = MW.KIND_INDEX[tool.k], d = Math.hypot(b.x - a.x, b.y - a.y);
     const n = Math.max(1, Math.ceil(d / Math.max(2, r * 0.25)));
     let ch = false;
     for (let i = 1; i <= n; i++) ch = S.terrain.paint(a.x + ((b.x - a.x) * i) / n, a.y + ((b.y - a.y) * i) / n, r, kind) || ch;
-    if (ch && tool.k === 'water') {
+    if (!ch) return;
+    let full = false;
+    if (tool.k === 'water') {
       // el agua se lleva todo lo que no flota (las rocas y la rosa de los vientos se quedan)
+      const n = S.objects.length;
       S.objects = S.objects.filter((o) => !((o.t === 'stamp' || o.t === 'place') && o.kind !== 'compass' && o.kind !== 'rocks' &&
         S.terrain.kindAt(o.x, o.y) === 1));
+      full = S.objects.length !== n;
       if (selected && S.objects.indexOf(selected) < 0) select(null);
     }
-    if (ch) { R.dirty = true; schedule(); }
+    // Solo se redibuja el recuadro que tocó el pincel, con margen para lo que cambia alrededor:
+    // el borde suavizado, la costa y los árboles y matas que se acomodan cerca.
+    const m = r * 1.22 + PAINT_PAD * (S.scale === 'town' ? 1.3 : 1);
+    if (full) R.dirty = true;
+    else R.dirtyRect(Math.min(a.x, b.x) - m, Math.min(a.y, b.y) - m, Math.max(a.x, b.x) + m, Math.max(a.y, b.y) + m);
+    schedule();
   }
   function addStamp(x, y) {
     const o = { id: MW.uid(), t: 'stamp', kind: tool.k, x: x, y: y, s: sizes.stamp * (0.88 + Math.random() * 0.24), seed: (Math.random() * 1e6) | 0 };
@@ -1147,7 +1157,7 @@
     }
     if (e.button !== 0) return;
     switch (tool.g) {
-      case 'terrain': pushHistory(); draftOn(); drag = { type: 'paint', last: p }; paintSeg(p, p); break;
+      case 'terrain': pushHistory(); drag = { type: 'paint', last: p }; paintSeg(p, p); break;
       case 'line': drag = { type: 'line', pts: [p.x, p.y] }; break;
       case 'stamp':
         pushHistory();

@@ -245,6 +245,12 @@
     const m = ctx.getTransform();
     return Math.min(4, Math.max(0.5, Math.ceil(Math.hypot(m.a, m.b) * 4) / 4));
   }
+  // ¿El sello en (x, y) queda fuera del recuadro? (box = tamaño del sello alrededor de su punto)
+  function outside(rect, box) {
+    if (!rect) return null;
+    const x0 = rect[0] - (box.w - box.ox) - 1, x1 = rect[2] + box.ox + 1, y0 = rect[1] - (box.h - box.oy) - 1, y1 = rect[3] + box.oy + 1;
+    return (x, y) => x < x0 || x > x1 || y < y0 || y > y1;
+  }
   function stamp(ctx, sh, i, x, y, sc) {
     const b = sh.box, col = i % sh.cols, row = (i / sh.cols) | 0;
     // ajustado a la grilla de píxeles del lienzo, así no se ve borroso
@@ -252,7 +258,8 @@
     ctx.drawImage(sh.c, col * sh.cw, row * sh.ch, sh.cw, sh.ch, dx, dy, sh.cw / sh.scale, sh.ch / sh.scale);
   }
 
-  D.biome = function (ctx, sk, kind, pts, k) {
+  // rect (opcional): solo se estampan los que caen en ese recuadro (redibujo parcial al pintar)
+  D.biome = function (ctx, sk, kind, pts, k, rect) {
     const g = sk.terrain[kind].glyph;
     k = k || 1;
     if (!g || !pts.length) return;
@@ -265,7 +272,9 @@
         if (i < NVAR) D.pine(c, sk, 0, 0, 0.62 * k, seed, g.fill, g.stroke, g.lw);
         else D.tree(c, sk, 0, 0, 0.8 * k, seed, g.fill, g.stroke, g.lw);
       });
+      const out = outside(rect, box);
       for (let i = 0; i < pts.length; i += 3) {
+        if (out && out(pts[i], pts[i + 1])) continue;
         const h = pts[i + 2], v = ((h * 1e6) | 0) % NVAR;
         stamp(ctx, sh, h < 0.3 ? v : NVAR + v, pts[i], pts[i + 1], sc);
       }
@@ -280,7 +289,11 @@
       c.strokeStyle = g.stroke; c.lineWidth = lw / k; c.lineCap = 'round'; c.lineJoin = 'round';
       c.stroke(get(names[i]));
     });
-    for (let i = 0; i < pts.length; i += 3) stamp(ctx, sh, kind === 'desert' && pts[i + 2] > 0.5 ? 1 : 0, pts[i], pts[i + 1], sc);
+    const out = outside(rect, box);
+    for (let i = 0; i < pts.length; i += 3) {
+      if (out && out(pts[i], pts[i + 1])) continue;
+      stamp(ctx, sh, kind === 'desert' && pts[i + 2] > 0.5 ? 1 : 0, pts[i], pts[i + 1], sc);
+    }
     ctx.imageSmoothingEnabled = sm;
   };
 

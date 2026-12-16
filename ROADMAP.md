@@ -2,12 +2,12 @@
 
 ## Pendiente
 
-### Rendimiento — Fase 2 (mosaicos)
+### Rendimiento — lo que falta
 
-La Fase 1 (v1.1.0) sacó del redibujado el papel, pasó bosques y texturas a sprites, y dejó los arrastres y pinceles de sellos en una capa viva. Pintar terreno todavía redibuja el mapa entero (~60 ms en PC, medido con el continente de prueba).
+La v1.8 sacó del redibujado el papel, pasó bosques y texturas a sprites y dejó los arrastres y pinceles de sellos en una capa viva. La v1.9 hizo que el pincel de terreno redibuje solo el recuadro que toca (con la costa trazada solo por los tramos cercanos) y que el suavizado del terreno se recalcule solo alrededor del pincel: una pincelada pasó de ~60 ms a ~12-20 ms en PC (continente y pueblo de prueba).
 
-- **Mosaicos de 512 px:** cada cambio marca solo los mosaicos que toca y se redibujan esos.
-- **Terreno incremental:** contornos (marching squares) y ubicación de árboles solo en la zona pintada (hoy ~10-20 ms de CPU por pincelada).
+- **Contornos incrementales:** marching squares y armado de los contornos todavía recorren todo el bioma (~3-4 ms por bioma en el pueblo); podrían rehacerse solo en la zona pintada.
+- **Borrar y otras herramientas:** siguen redibujando el mapa entero; pasarlas al redibujo por recuadro.
 - **Niveles de detalle:** lejos, una versión chica; cerca, solo los mosaicos visibles en alta resolución.
 - **Web Worker + OffscreenCanvas** para que el dibujo pesado no trabe la interfaz.
 - Si después no alcanza: PixiJS (WebGL/WebGPU).

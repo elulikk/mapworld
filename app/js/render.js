@@ -10,7 +10,8 @@
   function Renderer(state) {
     this.state = state;
     this.cache = document.createElement('canvas');
-    this.dirty = true;
+    this._dirty = true;
+    this._rect = null;
     this._gkey = '';
     this._glyphs = null;
     this._grain = {};
@@ -22,14 +23,52 @@
     this.hidden = new Set();
   }
 
+  // dirty = true pide rehacer todo el mapa; dirtyRect() solo un recuadro (lo que tocó el pincel).
+  Object.defineProperty(Renderer.prototype, 'dirty', {
+    get() { return this._dirty; },
+    set(v) { this._dirty = v; this._rect = null; },
+  });
+  Renderer.prototype.dirtyRect = function (x0, y0, x1, y1) {
+    if (this._dirty && !this._rect) return; // ya hay que rehacer todo
+    const r = this._rect;
+    this._rect = r ? [Math.min(r[0], x0), Math.min(r[1], y0), Math.max(r[2], x1), Math.max(r[3], y1)] : [x0, y0, x1, y1];
+    this._dirty = true;
+  };
+
   Renderer.prototype.update = function () {
-    if (!this.dirty) return false;
+    if (!this._dirty) return false;
     const st = this.state, r = this.res, W = Math.round(st.w * r), H = Math.round(st.h * r);
-    if (this.cache.width !== W || this.cache.height !== H) { this.cache.width = W; this.cache.height = H; }
+    let rc = this._rect;
+    if (this.cache.width !== W || this.cache.height !== H) { this.cache.width = W; this.cache.height = H; rc = null; }
+    const P = MW.SKINS[st.skin].pixel;
+    if (P && rc) {
+      // pixel art: el recuadro se alinea a los bloques (y a píxeles enteros), así no corta ningún bloque
+      let q = P;
+      for (let k = 1; k <= 8; k++) if (Math.abs(P * k * r - Math.round(P * k * r)) < 1e-6) { q = P * k; break; }
+      rc = [Math.floor(rc[0] / q) * q, Math.floor(rc[1] / q) * q, Math.ceil(rc[2] / q) * q, Math.ceil(rc[3] / q) * q];
+    }
+    // Si aparece o desaparece el agua, los ríos y arroyos de todo el mapa cambian (desembocaduras): completo
+    st.terrain.build();
+    const water = !!st.terrain.paths[1];
+    if (water !== this._water) { this._water = water; rc = null; }
     const ctx = this.cache.getContext('2d');
     ctx.setTransform(r, 0, 0, r, 0, 0);
-    this.draw(ctx, { paper: false });
-    this.dirty = false;
+    if (rc) {
+      // Solo el recuadro tocado, alineado a píxeles enteros para que no quede costura en el borde
+      const x0 = Math.max(0, Math.floor(rc[0] * r)), y0 = Math.max(0, Math.floor(rc[1] * r));
+      const x1 = Math.min(W, Math.ceil(rc[2] * r)), y1 = Math.min(H, Math.ceil(rc[3] * r));
+      if (x1 > x0 && y1 > y0) {
+        ctx.save();
+        // el recorte en píxeles del lienzo (sin escala), así cae justo en el borde de cada píxel
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.beginPath(); ctx.rect(x0, y0, x1 - x0, y1 - y0); ctx.clip();
+        ctx.clearRect(x0, y0, x1 - x0, y1 - y0);
+        ctx.setTransform(r, 0, 0, r, 0, 0);
+        this.draw(ctx, { paper: false, rect: [x0 / r, y0 / r, x1 / r, y1 / r] });
+        ctx.restore();
+      }
+    } else this.draw(ctx, { paper: false });
+    this._dirty = false; this._rect = null;
     return true;
   };
 
@@ -80,7 +119,10 @@
     const st = this.state, T = st.terrain, gk = st.scale === 'town' ? 2.2 : 1;
     const key = T.rev + ':' + st.lineRev + ':' + footSig(st.objects) + ':' + gk;
     if (key === this._gkey) return this._glyphs;
-    const mask = this._lineMask(), out = {};
+    // la máscara de claros no depende del terreno: al pintar no se rehace
+    const mkey = st.lineRev + ':' + footSig(st.objects);
+    if (mkey !== this._mkey) { this._mask = this._lineMask(); this._mkey = mkey; }
+    const mask = this._mask, out = {};
     const blocked = (x, y) => {
       if (!mask) return false;
       const i = MW.clamp((x / 4) | 0, 0, mask.w - 1), j = MW.clamp((y / 4) | 0, 0, mask.h - 1);
@@ -172,11 +214,30 @@
     ctx.restore();
   };
 
+  // Recuadro (con margen de sobra) que puede ocupar un objeto al dibujarse: [x0, y0, x1, y1]
+  function objBox(o) {
+    if (o.pts) {
+      const p = o.pts, m = o.t === 'line' ? 30 * (o.w || 1) + 20 : 30;
+      let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+      for (let i = 0; i < p.length; i += 2) {
+        if (p[i] < x0) x0 = p[i]; if (p[i] > x1) x1 = p[i];
+        if (p[i + 1] < y0) y0 = p[i + 1]; if (p[i + 1] > y1) y1 = p[i + 1];
+      }
+      return [x0 - m, y0 - m, x1 + m, y1 + m];
+    }
+    const d = (o.t === 'stamp' ? MW.draw.STAMPS : MW.draw.PLACES)[o.kind];
+    const R = ((d && d.hit) || 30) * (o.s || 1) * 4 + 20; // de sobra, aunque esté girado
+    return [o.x - R, o.y - R, o.x + R, o.y + R];
+  }
+  const touches = (b, r) => b[2] >= r[0] && b[0] <= r[2] && b[3] >= r[1] && b[1] <= r[3];
+
   Renderer.prototype.draw = function (ctx, opt) {
     const st0 = this.state, sk = MW.SKINS[st0.skin], T = st0.terrain, W = st0.w, H = st0.h, D = MW.draw;
-    const withPaper = !opt || opt.paper !== false;
+    const withPaper = !opt || opt.paper !== false, rect = opt && opt.rect;
     const hid = this.hidden;
-    const st = hid.size ? Object.assign({}, st0, { objects: st0.objects.filter((o) => !hid.has(o)) }) : st0;
+    // Al redibujar solo un recuadro, los objetos lejos de él ni se procesan (los textos y la rosa siempre)
+    const keep = (o) => !hid.has(o) && (!rect || o.t === 'label' || o.kind === 'compass' || touches(objBox(o), rect));
+    const st = hid.size || rect ? Object.assign({}, st0, { objects: st0.objects.filter(keep) }) : st0;
     T.build();
     const G = this.glyphs();
 
@@ -186,7 +247,7 @@
       ctx.fillStyle = sk.terrain[MW.KINDS[k]].fill; ctx.fill(T.paths[k]);
     }
     const gk = st.scale === 'town' ? 2.2 : 1;
-    for (const kind of LAND_GLYPHS) D.biome(ctx, sk, kind, G[kind], gk);
+    for (const kind of LAND_GLYPHS) D.biome(ctx, sk, kind, G[kind], gk, rect);
 
     // orden de capas: z (panel de edición) y después el orden original
     const byZ = (arr) => arr.map((o, i) => [o, i]).sort((a, b) => (a[0].z || 0) - (b[0].z || 0) || a[1] - b[1]).map((p) => p[0]);
@@ -203,20 +264,24 @@
 
     const wp = T.paths[1], ws = sk.terrain.water;
     if (wp) {
+      // al redibujar un recuadro, los trazos de la costa van solo por los tramos que pasan por ahí
+      // (con margen de medio trazo más grueso, así los cortes quedan fuera de la vista)
+      const sm = Math.max(ws.coast[0], ...ws.strokes.map((s) => s[0])) / 2 + 30;
+      const wl = rect ? T.localPath(1, [rect[0] - sm, rect[1] - sm, rect[2] + sm, rect[3] + sm]) : wp;
       ctx.fillStyle = ws.fill; ctx.fill(wp);
       ctx.save(); ctx.clip(wp);
       ctx.lineJoin = 'round';
-      for (const [w, c] of ws.strokes) { ctx.lineWidth = w; ctx.strokeStyle = c; ctx.stroke(wp); }
-      D.biome(ctx, sk, 'water', G.water);
+      for (const [w, c] of ws.strokes) { ctx.lineWidth = w; ctx.strokeStyle = c; ctx.stroke(wl); }
+      D.biome(ctx, sk, 'water', G.water, 1, rect);
       ctx.restore();
       if (sk.glow) { ctx.save(); ctx.shadowColor = sk.glow; ctx.shadowBlur = 10; }
-      ctx.lineWidth = ws.coast[0]; ctx.strokeStyle = ws.coast[1]; ctx.stroke(wp);
+      ctx.lineWidth = ws.coast[0]; ctx.strokeStyle = ws.coast[1]; ctx.stroke(wl);
       if (sk.glow) ctx.restore();
       // desembocaduras: el relleno del río tapa la línea de costa, así el río entra al mar o al lago sin borde
       passes(waters, 1, 1);
     }
 
-    D.biome(ctx, sk, 'forest', G.forest, gk);
+    D.biome(ctx, sk, 'forest', G.forest, gk, rect);
     if (sk.glow) { ctx.save(); ctx.shadowColor = sk.glow; ctx.shadowBlur = 7; }
     passes(roads, 0, 2);
     if (sk.glow) ctx.restore();
@@ -245,11 +310,18 @@
     if (sk.pixel) {
       const cv = ctx.canvas, P = sk.pixel, sw = Math.ceil(W / P), sh = Math.ceil(H / P);
       const t = this._pix || (this._pix = document.createElement('canvas'));
-      t.width = sw; t.height = sh;
+      if (t.width !== sw || t.height !== sh) { t.width = sw; t.height = sh; }
       const tc = t.getContext('2d');
       tc.imageSmoothingEnabled = true; tc.imageSmoothingQuality = 'medium';
-      tc.drawImage(cv, 0, 0, cv.width, cv.height, 0, 0, sw, sh);
-      ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(t, 0, 0, sw * P, sh * P); ctx.restore();
+      // con recuadro (ya alineado a los bloques) solo se reduce y agranda ese pedazo
+      const bx0 = rect ? Math.max(0, Math.floor(rect[0] / P)) : 0, by0 = rect ? Math.max(0, Math.floor(rect[1] / P)) : 0;
+      const bx1 = rect ? Math.min(sw, Math.ceil(rect[2] / P)) : sw, by1 = rect ? Math.min(sh, Math.ceil(rect[3] / P)) : sh;
+      const fx = cv.width / sw, fy = cv.height / sh, bw = bx1 - bx0, bh = by1 - by0;
+      if (bw > 0 && bh > 0) {
+        tc.clearRect(bx0, by0, bw, bh);
+        tc.drawImage(cv, bx0 * fx, by0 * fy, bw * fx, bh * fy, bx0, by0, bw, bh);
+        ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(t, bx0, by0, bw, bh, bx0 * P, by0 * P, bw * P, bh * P); ctx.restore();
+      }
     }
 
     for (const o of lines) if (o.name) D.withProps(ctx, o, () => D.lineName(ctx, sk, o));
