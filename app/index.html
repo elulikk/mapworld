@@ -119,6 +119,7 @@
       <button class="keysLink" id="aboutKeys">⌨️ Ver atajos de teclado <kbd>?</kbd></button>
       <h3>Novedades</h3>
       <ul class="changelog">
+        <li><b>16/12/2026</b> Las versiones nuevas llegan solas: la app se actualiza al abrirla y, si estaba abierta, avisa con un botón para actualizar.</li>
         <li><b>16/12/2026</b> Pintar terreno con el pincel ahora es fluido: solo se redibuja la zona que tocás, no el mapa entero.</li>
         <li><b>16/12/2026</b> Mucho más rápido: mover objetos y sembrar sellos ya no redibuja todo el mapa, y pintar terreno es de 2 a 3 veces más ágil.</li>
         <li><b>15/12/2026</b> Al crear un mapa nuevo, avisa si el actual tiene cambios sin guardar y deja guardarlo con un clic.</li>
@@ -189,7 +190,24 @@
   <script>
     // PWA: solo en la web (https). En el APK (file://) no se registra.
     if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-      window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+      window.addEventListener('load', () => {
+        const hadSW = !!navigator.serviceWorker.controller;
+        navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+          // Busca versión nueva al volver a la app (la PWA instalada queda abierta mucho tiempo).
+          document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+          setInterval(() => reg.update().catch(() => {}), 60 * 60 * 1000);
+        }).catch(() => {});
+        // Si se instaló una versión nueva con la app abierta, ofrecer recargar
+        // (el mapa queda autoguardado, no se pierde nada).
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (!hadSW || document.getElementById('swUpdate')) return;
+          const b = document.createElement('div');
+          b.id = 'swUpdate'; b.className = 'swUpdate';
+          b.innerHTML = '<span>✨ Hay una versión nueva de MapWorld.</span><button>Actualizar</button>';
+          b.querySelector('button').onclick = () => location.reload();
+          document.body.appendChild(b);
+        });
+      });
     }
   </script>
 </body>
