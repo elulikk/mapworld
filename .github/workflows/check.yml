@@ -1,0 +1,25 @@
+# Chequea las ramas de trabajo y los PR (tipos, tests y build) sin publicar nada.
+# La publicación la hace pages.yml al pushear a main.
+name: Chequear
+
+on:
+  push:
+    branches-ignore: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Tipos y tests
+        run: npm run check
+      - run: npm run build
