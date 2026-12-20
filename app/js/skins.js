@@ -1,7 +1,7 @@
 // MapWorld — skins. El mapa (terreno + objetos) es siempre el mismo; un skin solo define
 // cómo se pinta: colores, tintas, tipografías y textura del papel.
-import { MW } from './mw.js';
-import './util.js';
+import { MW } from './mw.ts';
+import './util.ts';
 
 const rgba = MW.rgba;
 

@@ -1,7 +1,7 @@
 // MapWorld — panel de propiedades del objeto elegido (estilo Illustrator):
 // tipo, texto/nombre, posición, tamaño, rotación, espejado, opacidad, color, capa, duplicar, bloquear y borrar.
-import { MW } from './mw.js';
-import './util.js';
+import { MW } from './mw.ts';
+import './util.ts';
 import './skins.js';
 import './draw.js';
 import './editor/index.js';

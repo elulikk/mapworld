@@ -1,7 +1,7 @@
 // MapWorld — editor: contexto compartido (estado del mapa, renderizador, vista y estado de la edición).
-import { MW } from '../mw.js';
-import '../util.js';
-import '../terrain.js';
+import { MW } from '../mw.ts';
+import '../util.ts';
+import '../terrain.ts';
 import '../skins.js';
 import '../draw.js';
 import '../render.js';

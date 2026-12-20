@@ -9,7 +9,14 @@ Por qué tocar el motor ahora: hoy todo cuelga de un objeto global `MW` (archivo
 ### Fase 0 — Cimientos (casi invisible para el usuario)
 
 1. ~~**Vite + módulos ES**~~ ✅ v2.1 (2026-12-20): los IIFE pasaron a módulos ES, `app.js` se partió en `app/js/editor/` (ctx, catalog, ui, tools, view, input, history, files, generate, dialogs, index), build con Vite a `dist/app/` publicado por GitHub Actions, `sw.js` generado con la lista de archivos con hash. Las bibliotecas (terreno, skins, dibujo, render, importar, propiedades) todavía se comunican por el espacio de nombres `MW`: pasarlas a `export` con nombre va junto con TypeScript (punto 2).
-2. **TypeScript gradual** (`checkJs` primero, `.ts` después) y **tests con Vitest** para terreno, pueblo, importación y formato.
+2. **TypeScript gradual** y **tests con Vitest** — en curso:
+   - ✅ TypeScript 7 + Vitest 5 instalados; `tsconfig.json` chequea los `.ts` siempre y los `.js` solo con `// @ts-check`. `npm run check` (tipos + tests) corre en el workflow antes del build.
+   - ✅ `util.ts` tipado y con exports con nombre (además cuelga en `MW`); `mw.ts` declara el tipo de `MW`.
+   - ✅ Tests: utilidades, mapas de ejemplo (formato, decodificar/codificar terreno), pincel de terreno y plantillas (25 tests).
+   - ⏳ `terrain.ts`: renombrado pero con `// @ts-nocheck`; falta pasarlo a clase con tipos y tipar `MW.Terrain`.
+   - ⏳ Sumar `// @ts-check` a los `.js` de a uno (empezar por `editor/catalog.js`, `history.js`, `files.js`).
+   - ⏳ Tests de terreno incremental (que el campo recalculado alrededor del pincel dé igual que el entero), del generador de pueblos y de `import.js` (conversión de OSM).
+   - Referencia del render: `test/render-referencia.json` tiene el hash de píxeles de 3 ejemplos × 9 estilos (v2.0); se calcula en el navegador con el script de la sesión del 2026-12-20, no corre en Vitest.
 3. **Formato de mundo v2:** un mundo contiene mapas; cada mapa tiene capas; cada objeto tiene `id`. Versión de esquema y migración automática desde los `.mapworld.json` actuales.
 4. **IndexedDB:** biblioteca de mundos (varios mapas, sin tope de 5 MB) con autosave ahí; localStorage solo para preferencias.
 5. **Deshacer por comandos** (en vez de copias del estado), base para capas y mapas grandes.

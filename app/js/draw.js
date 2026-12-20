@@ -1,7 +1,7 @@
 // MapWorld — dibujo de elementos: relieve, árboles, lugares, líneas, textos y rosa de los vientos.
 // Todo se dibuja con código usando los colores del skin activo.
-import { MW } from './mw.js';
-import './util.js';
+import { MW } from './mw.ts';
+import './util.ts';
 
 const TAU = Math.PI * 2;
 const D = MW.draw = {};

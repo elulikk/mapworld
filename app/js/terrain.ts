@@ -1,7 +1,8 @@
+// @ts-nocheck — pendiente: pasar a clase con tipos (Fase 0, paso 2).
 // MapWorld — terreno: una grilla fina de biomas que se pinta con pincel y de la que
 // se extraen contornos suaves (marching squares) para dibujar con cualquier skin.
-import { MW } from './mw.js';
-import './util.js';
+import { MW } from './mw.ts';
+import './util.ts';
 
 const CELL = MW.CELL = 4;
 MW.KINDS = ['land', 'water', 'grass', 'forest', 'desert', 'snow', 'swamp', 'waste'];
@@ -270,3 +271,4 @@ Terrain.decode = function (str, len) {
 };
 
 MW.Terrain = Terrain;
+export { Terrain };

@@ -1,6 +1,6 @@
 // MapWorld — escala Pueblo: edificios, calles, cercas, puentes, detalles y nombres de calles.
-import { MW } from './mw.js';
-import './util.js';
+import { MW } from './mw.ts';
+import './util.ts';
 import './draw.js';
 
 const D = MW.draw, TAU = Math.PI * 2, h = D._h, ink = h.ink;

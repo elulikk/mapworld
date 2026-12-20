@@ -1,7 +1,7 @@
 // MapWorld — renderizador: compone el mapa completo en un lienzo intermedio con el skin activo.
-import { MW } from './mw.js';
-import './util.js';
-import './terrain.js';
+import { MW } from './mw.ts';
+import './util.ts';
+import './terrain.ts';
 import './skins.js';
 import './draw.js';
 import './town.js';

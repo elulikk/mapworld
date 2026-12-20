@@ -3,6 +3,7 @@
 // en elulikk.github.io/mapworld/app/ (dist/index.html redirige a la landing, como antes).
 import { defineConfig } from 'vite';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf-8'));
 
@@ -34,4 +35,6 @@ export default defineConfig({
   },
   server: { port: 5173, strictPort: true },
   plugins: [serviceWorker()],
+  // Vitest: los tests viven en test/ (fuera de app/, que es la raíz del sitio)
+  test: { root: fileURLToPath(new URL('.', import.meta.url)), include: ['test/**/*.test.ts'], environment: 'node' },
 });

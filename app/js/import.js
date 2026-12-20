@@ -1,9 +1,9 @@
 // MapWorld — importar un lugar real desde OpenStreetMap (datos libres, licencia ODbL).
 // 1) el usuario encuadra una zona en un mapa Leaflet; 2) se descargan los datos con Overpass;
 // 3) se convierten a terreno MapWorld (costas, agua, biomas) y a objetos (ríos, rutas, pueblos, picos, textos).
-import { MW } from './mw.js';
-import './util.js';
-import './terrain.js';
+import { MW } from './mw.ts';
+import './util.ts';
+import './terrain.ts';
 import './skins.js';
 import './editor/index.js';
 

@@ -4,7 +4,7 @@
 //   places: lugares a ubicar (en orden de importancia)   names: nombres para esos lugares
 //   road / road2: tipos de camino que los unen            rivers: cantidad de ríos
 //   scatter: sellos sembrados sobre ciertos biomas        near: cosas cerca de los lugares (asadores, perros…)
-import { MW } from './mw.js';
+import { MW } from './mw.ts';
 
 MW.TEMPLATES = [
   {

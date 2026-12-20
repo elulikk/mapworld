@@ -1,7 +1,7 @@
 // MapWorld — mapas de ejemplo: lugares reales (datos de OpenStreetMap, ODbL) que inspiraron mundos de videojuegos.
 // Cada uno es un .mapworld.json ya generado en examples/ (se generan con el modo «Mundo real»).
 // No se copian mapas de juegos: son los lugares reales, dibujados con los estilos de MapWorld.
-import { MW } from './mw.js';
+import { MW } from './mw.ts';
 
 MW.EXAMPLES = [
   { id: 'los-angeles', name: 'Los Ángeles', ico: '🌴', skin: 'moderno', desc: 'La ciudad real detrás de Los Santos (GTA San Andreas y GTA V)' },

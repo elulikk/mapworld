@@ -1,8 +1,8 @@
 // MapWorld — punto de entrada. El orden importa: primero las bibliotecas de dibujo,
 // después el editor (que publica MW.app) y por último los módulos que lo usan.
 import '../css/style.css';
-import './util.js';
-import './terrain.js';
+import './util.ts';
+import './terrain.ts';
 import './skins.js';
 import './draw.js';
 import './town.js';

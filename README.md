@@ -12,6 +12,7 @@ npm install
 npm run dev       # http://localhost:5173
 npm run build     # arma dist/app/
 npm run preview   # sirve el build en http://localhost:4173
+npm run check     # tipos (tsc) + tests (vitest)
 ```
 
 - `app/` fuentes: `index.html`, `css/`, `js/` (bibliotecas de dibujo y `editor/`), `public/` (íconos, manifiesto, mapas de ejemplo), `sw-template.js`.
