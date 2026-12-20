@@ -138,8 +138,9 @@ export class Terrain {
     let f = this.field[k];
     if (!f) { f = this.field[k] = new Float32Array(EW * EH); win = null; }
     const m = this._f, t = this._t;
-    const X0 = win ? Math.max(0, win[0] + PAD - 2) : 0, X1 = win ? Math.min(EW - 1, win[2] + PAD + 2) : EW - 1;
-    const Y0 = win ? Math.max(0, win[1] + PAD - 2) : 0, Y1 = win ? Math.min(EH - 1, win[3] + PAD + 2) : EH - 1;
+    // Una celda del borde de la grilla se replica en todo el margen: si la ventana lo toca, llega hasta afuera
+    const X0 = win && win[0] > 0 ? win[0] + PAD - 2 : 0, X1 = win && win[2] < gw - 1 ? win[2] + PAD + 2 : EW - 1;
+    const Y0 = win && win[1] > 0 ? win[1] + PAD - 2 : 0, Y1 = win && win[3] < gh - 1 ? win[3] + PAD + 2 : EH - 1;
     const mX0 = Math.max(0, X0 - 2), mX1 = Math.min(EW - 1, X1 + 2), mY0 = Math.max(0, Y0 - 2), mY1 = Math.min(EH - 1, Y1 + 2);
     for (let y = mY0; y <= mY1; y++) {
       const o = y * EW;
