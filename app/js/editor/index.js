@@ -1,0 +1,47 @@
+// MapWorld — editor: arranque. Conecta los módulos, publica MW.app para importar y propiedades,
+// y abre el último mapa (o genera un continente nuevo).
+import { MW, $, S, R, E, toast } from './ctx.js';
+import { kindNames } from './catalog.js';
+import { pushHistory, undoStack, updUndo } from './history.js';
+import { changed, setUnsaved, loadAutosave, initFiles } from './files.js';
+import { select, removeObj } from './tools.js';
+import { schedule, fit } from './view.js';
+import { buildSkins, buildPalette, markSkin, markScale, setScale, setTool, refreshOpts, refreshPreviews, refreshSkinCards, initUi } from './ui.js';
+import { generate, initDialogs } from './dialogs.js';
+import { initInput } from './input.js';
+
+initUi(); initFiles(); initDialogs(); initInput();
+
+// Versión en Acerca de (sale de package.json): «v2.1», o «v2.1.3» si hay parche
+$('appVer').textContent = 'v' + __APP_VERSION__.replace(/\.0$/, '');
+
+// API para otros módulos (importar mundo real, panel de propiedades)
+MW.app = {
+  replaceWorld(grid, objects, name, skin, scale) {
+    pushHistory();
+    S.terrain.setGrid(grid); S.objects = objects;
+    if (skin && MW.SKINS[skin]) S.skin = skin;
+    S.name = name || S.name; $('mapName').value = S.name;
+    S.lineRev++; select(null); markSkin(); setScale(scale || 'world', true); refreshPreviews(); R.dirty = true; fit(); changed();
+  },
+  toast: toast,
+  skin: () => S.skin,
+  // para el panel de propiedades
+  sel: () => E.selected,
+  select: select,
+  tool: () => E.tool.g,
+  hist: pushHistory,
+  remove: (o) => { removeObj(o); changed(); },
+  objects: () => S.objects,
+  dirty(lines, save) { if (lines) S.lineRev++; R.dirty = true; schedule(); if (save) changed(); refreshOpts(); },
+  names: kindNames,
+};
+
+// ------------------------------------------------------------ inicio
+buildSkins(); buildPalette(); markScale(); setTool('terrain', 'grass'); updUndo();
+const loaded = loadAutosave();
+if (!loaded) { generate('continent'); undoStack.length = 0; updUndo(); setUnsaved(false); }
+if (loaded) toast('Se recuperó «' + S.name + '» de tu última sesión');
+if (document.fonts) {
+  Promise.all(MW.FONTS.map((f) => document.fonts.load(f).catch(() => null))).then(() => { R.dirty = true; refreshPreviews(); refreshSkinCards(); schedule(); });
+}

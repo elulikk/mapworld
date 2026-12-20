@@ -6,3 +6,7 @@ android/build/
 
 # Configuración local
 .claude/
+
+# Node y build de Vite
+node_modules/
+dist/

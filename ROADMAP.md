@@ -8,7 +8,7 @@ Por qué tocar el motor ahora: hoy todo cuelga de un objeto global `MW` (archivo
 
 ### Fase 0 — Cimientos (casi invisible para el usuario)
 
-1. **Vite + módulos ES:** pasar los IIFE a `import/export`, partir `app.js` (herramientas, entrada, UI, archivo), build para GitHub Pages con el service worker generado.
+1. ~~**Vite + módulos ES**~~ ✅ v2.1 (2026-12-20): los IIFE pasaron a módulos ES, `app.js` se partió en `app/js/editor/` (ctx, catalog, ui, tools, view, input, history, files, generate, dialogs, index), build con Vite a `dist/app/` publicado por GitHub Actions, `sw.js` generado con la lista de archivos con hash. Las bibliotecas (terreno, skins, dibujo, render, importar, propiedades) todavía se comunican por el espacio de nombres `MW`: pasarlas a `export` con nombre va junto con TypeScript (punto 2).
 2. **TypeScript gradual** (`checkJs` primero, `.ts` después) y **tests con Vitest** para terreno, pueblo, importación y formato.
 3. **Formato de mundo v2:** un mundo contiene mapas; cada mapa tiene capas; cada objeto tiene `id`. Versión de esquema y migración automática desde los `.mapworld.json` actuales.
 4. **IndexedDB:** biblioteca de mundos (varios mapas, sin tope de 5 MB) con autosave ahí; localStorage solo para preferencias.
@@ -47,6 +47,10 @@ Por qué tocar el motor ahora: hoy todo cuelga de un objeto global `MW` (archivo
 - Publicar el mundo en un almacenamiento (a decidir al llegar: Cloudflare R2/Workers, Supabase u otro) y obtener un link; el formato v2 ya se diseña pensando en esto.
 
 ## Pendiente
+
+### Android (congelado)
+
+`android/build.sh` copia `app/index.html`, `css/` y `js/` tal cual: desde v2.1 eso ya no es la app armada. Si vuelve el APK, hacer que copie `dist/app/` después de `npm run build`.
 
 ### Rendimiento — lo que falta
 

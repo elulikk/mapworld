@@ -1,0 +1,103 @@
+// MapWorld — editor: autoguardado, abrir y guardar archivos, arrastrar y soltar, exportar PNG.
+import { MW, W, H, $, S, R, toast } from './ctx.js';
+import { ser, pushHistory, undoStack, updUndo } from './history.js';
+import { select } from './tools.js';
+import { schedule, fit } from './view.js';
+import { markSkin, setScale, refreshPreviews } from './ui.js';
+
+const KEY = 'mapworld.autosave.v1';
+let saveTimer = 0;
+export function changed() { clearTimeout(saveTimer); saveTimer = setTimeout(autosave, 700); setUnsaved(true); }
+
+// Indicador de cambios sin guardar en archivo: punto en Guardar y en el título de la pestaña
+const UNSAVED_KEY = 'mapworld.unsaved.v1';
+let unsaved = false;
+export const isUnsaved = () => unsaved;
+export function setUnsaved(v) {
+  if (v !== unsaved) { unsaved = v; try { localStorage.setItem(UNSAVED_KEY, v ? '1' : '0'); } catch (e) { /* sin almacenamiento */ } }
+  $('bSave').classList.toggle('unsaved', v);
+  $('bSave').title = 'Guardar el mapa en un archivo (Ctrl+S)' + (v ? ' · hay cambios sin guardar en archivo' : '');
+  document.title = (v ? '• ' : '') + (S.name || 'Mapa') + ' — MapWorld';
+}
+
+export function mapData() {
+  return { app: 'MapWorld', v: 1, name: S.name, w: S.w, h: S.h, skin: S.skin, scale: S.scale, mpp: S.mpp || null, terrain: S.terrain.encode(), objects: JSON.parse(ser(S.objects)) };
+}
+function autosave() { saveTimer = 0; try { localStorage.setItem(KEY, JSON.stringify(mapData())); } catch (e) { /* sin almacenamiento */ } }
+// Guardar ya mismo (al cerrar u ocultar la app: el autoguardado espera 700 ms y se podía perder lo último)
+export function flush() { if (saveTimer) { clearTimeout(saveTimer); saveTimer = 0; autosave(); } }
+
+export function loadData(d) {
+  if (!d || d.app !== 'MapWorld' || !d.terrain) throw new Error('Archivo no válido');
+  S.name = d.name || 'Mi mundo'; $('mapName').value = S.name;
+  S.skin = MW.SKINS[d.skin] ? d.skin : 'pergamino';
+  S.terrain.setGrid(MW.Terrain.decode(d.terrain, S.terrain.grid.length));
+  S.objects = Array.isArray(d.objects) ? d.objects : [];
+  S.mpp = d.mpp || null;
+  S.lineRev++; select(null); markSkin(); setScale(d.scale, true); refreshPreviews(); R.dirty = true; schedule();
+}
+
+// Recupera el último mapa de la sesión anterior. Devuelve si había uno.
+export function loadAutosave() {
+  let loaded = false;
+  try { const raw = localStorage.getItem(KEY); if (raw) { loadData(JSON.parse(raw)); loaded = true; } } catch (e) { /* nada guardado */ }
+  if (loaded) { let u = false; try { u = localStorage.getItem(UNSAVED_KEY) === '1'; } catch (e) { /* nada */ } setUnsaved(u); }
+  return loaded;
+}
+
+function download(blob, name) {
+  if (window.AndroidBridge) { // dentro del APK de Android: guardar vía la app nativa en Descargas
+    const rd = new FileReader();
+    rd.onload = () => { try { window.AndroidBridge.save(String(rd.result).split(',')[1], name, blob.type || 'application/octet-stream'); } catch (e) { toast('No pude guardar el archivo'); } };
+    rd.readAsDataURL(blob); return;
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+const fileName = () => (S.name || 'mapa').replace(/[\\/:*?"<>|]+/g, '').trim() || 'mapa';
+
+function openFile(f) {
+  const rd = new FileReader();
+  rd.onload = () => {
+    try { pushHistory(); loadData(JSON.parse(rd.result)); changed(); setUnsaved(false); fit(); toast('Mapa abierto: «' + S.name + '» · Ctrl+Z para volver'); }
+    catch (err) { undoStack.pop(); updUndo(); toast('No pude abrir ese archivo'); }
+  };
+  rd.readAsText(f);
+}
+
+export function initFiles() {
+  $('bSave').onclick = () => {
+    download(new Blob([JSON.stringify(mapData())], { type: 'application/json' }), fileName() + '.mapworld.json');
+    setUnsaved(false);
+    toast('Mapa guardado en Descargas');
+  };
+  $('bOpen').onclick = () => $('fileIn').click();
+  $('fileIn').onchange = (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    openFile(f); e.target.value = '';
+  };
+  // Arrastrar un .mapworld.json sobre la ventana lo abre
+  const hasFiles = (e) => e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') >= 0;
+  let dragN = 0;
+  window.addEventListener('dragenter', (e) => { if (!hasFiles(e)) return; e.preventDefault(); dragN++; document.body.classList.add('dropping'); });
+  window.addEventListener('dragover', (e) => { if (!hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+  window.addEventListener('dragleave', (e) => { if (!hasFiles(e)) return; if (--dragN <= 0) { dragN = 0; document.body.classList.remove('dropping'); } });
+  window.addEventListener('drop', (e) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault(); dragN = 0; document.body.classList.remove('dropping');
+    const f = e.dataTransfer.files[0]; if (f) openFile(f);
+  });
+  $('bExport').onclick = () => {
+    toast('Generando imagen…');
+    setTimeout(() => {
+      const c = document.createElement('canvas'), k = 2; c.width = W * k; c.height = H * k;
+      const ctx = c.getContext('2d'); ctx.setTransform(k, 0, 0, k, 0, 0);
+      R.draw(ctx);
+      c.toBlob((b) => { download(b, fileName() + '.png'); toast('Imagen guardada en Descargas'); }, 'image/png');
+    }, 30);
+  };
+  $('mapName').addEventListener('input', (e) => { S.name = e.target.value; changed(); });
+  window.addEventListener('pagehide', flush);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
+}

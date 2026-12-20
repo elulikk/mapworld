@@ -1,15 +1,10 @@
 // Service worker de MapWorld: funciona offline y se actualiza solo.
 // Los archivos propios se piden primero a la red (revalidando contra el servidor)
 // y el caché queda solo como respaldo sin conexión: así cada deploy llega en la
-// siguiente carga, sin depender de subir CACHE. Subí CACHE si cambia la lista CORE.
-const CACHE = 'mapworld-v14';
-const CORE = [
-  './', 'index.html', 'manifest.webmanifest',
-  'css/style.css',
-  'js/util.js', 'js/terrain.js', 'js/skins.js', 'js/draw.js', 'js/town.js',
-  'js/render.js', 'js/templates.js', 'js/examples.js', 'js/app.js', 'js/import.js', 'js/props.js',
-  'icons/icon-192.png', 'icons/icon-512.png'
-];
+// siguiente carga. El nombre del caché cambia solo con cada versión.
+// El build (vite.config.js) completa la versión y la lista de archivos generados (con su hash en el nombre).
+const CACHE = 'mapworld-__VERSION__';
+const CORE = __CORE__;
 const NET_TIMEOUT = 4000; // con red lenta, a los 4 s se usa el caché
 
 self.addEventListener('install', e => {
