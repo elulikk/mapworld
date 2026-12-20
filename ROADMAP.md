@@ -1,5 +1,51 @@
 # Roadmap — MapWorld
 
+## Plan de crecimiento (decidido 2026-12-20)
+
+Rumbo: **mundos enormes con zoom**, **mapas enlazados con lore** y **capas / edición pro**, más adelante **compartir por link** (solo lectura). Plataforma: **web / PWA** (sin APK por ahora). Motor: **migrar por fases**, sin reescribir de cero: cada fase termina con una versión publicada que anda.
+
+Por qué tocar el motor ahora: hoy todo cuelga de un objeto global `MW` (archivos IIFE sin build), `app.js` tiene ~1400 líneas, el mapa se compone en un único lienzo del tamaño del mapa (el tamaño máximo lo pone la memoria del navegador) y se guarda en localStorage (tope ~5 MB, un solo mapa). Mundos enormes, capas y mapas enlazados chocan con las cuatro cosas; conviene cambiarlas antes de apilar funciones encima.
+
+### Fase 0 — Cimientos (casi invisible para el usuario)
+
+1. **Vite + módulos ES:** pasar los IIFE a `import/export`, partir `app.js` (herramientas, entrada, UI, archivo), build para GitHub Pages con el service worker generado.
+2. **TypeScript gradual** (`checkJs` primero, `.ts` después) y **tests con Vitest** para terreno, pueblo, importación y formato.
+3. **Formato de mundo v2:** un mundo contiene mapas; cada mapa tiene capas; cada objeto tiene `id`. Versión de esquema y migración automática desde los `.mapworld.json` actuales.
+4. **IndexedDB:** biblioteca de mundos (varios mapas, sin tope de 5 MB) con autosave ahí; localStorage solo para preferencias.
+5. **Deshacer por comandos** (en vez de copias del estado), base para capas y mapas grandes.
+6. **Actualizaciones estilo ERIK** (ver abajo): con el build es natural publicar `version.json`.
+
+### Fase 1 — Motor de render por mosaicos
+
+- Terreno en **trozos dispersos** (chunks): solo existe lo pintado, así el mapa puede ser enorme.
+- Render en **mosaicos por nivel de zoom** (LOD) con caché LRU: se dibuja solo lo visible a la resolución de pantalla.
+- **Web Worker + OffscreenCanvas** para dibujar mosaicos sin trabar la interfaz.
+- Medir; **punto de decisión PixiJS (WebGL)** si Canvas 2D no alcanza. Absorbe la sección "Rendimiento — lo que falta".
+
+### Fase 2 — Capas y edición pro
+
+- Panel de **capas**: visible, bloqueada, opacidad, orden (terreno, rutas, asentamientos, etiquetas, política, notas).
+- **Regiones / fronteras** de reinos con relleno y borde por skin.
+- **Selección múltiple** (caja, Shift), agrupar, alinear, copiar/pegar entre mapas.
+- **Grilla, regla y barra de escala** con unidades del mundo; etiquetas que siguen curvas.
+
+### Fase 3 — Mundos enormes con zoom
+
+- Objetos y etiquetas con **rango de zoom** e importancia (capitales se ven de lejos, aldeas de cerca).
+- **Minimapa**, **búsqueda de lugares** y marcadores para saltar.
+- Generación procedural opcional de continentes grandes como punto de partida.
+
+### Fase 4 — Mapas enlazados y lore
+
+- Un lugar puede **abrir su propio mapa** (ciudad generada con el generador de pueblos, mazmorra, región), con migas de pan para volver.
+- **Fichas de lugar**: texto con formato, imagen, etiquetas; **facciones** y personajes vinculados.
+- **Wiki del mundo** navegable con enlaces y "mencionado en".
+
+### Fase 5 — Compartir por link
+
+- **Visor de solo lectura** liviano (zoom, capas, fichas, sin herramientas de edición).
+- Publicar el mundo en un almacenamiento (a decidir al llegar: Cloudflare R2/Workers, Supabase u otro) y obtener un link; el formato v2 ya se diseña pensando en esto.
+
 ## Pendiente
 
 ### Rendimiento — lo que falta
