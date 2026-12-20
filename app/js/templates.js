@@ -79,5 +79,42 @@
       regions: ['Provincia Central'], seas: ['Océano del Sur'],
       near: [{ k: 'grill', n: 2 }, { k: 'dog', n: 3 }],
     },
+    // --- Mundos de género (originales, al estilo de los grandes juegos de rol y de mundo abierto)
+    {
+      id: 'nieves', name: 'Provincia de las Nieves Eternas', ico: '❄️', skin: 'pergamino', land: 'continent', bias: { tt: -0.35, m: 0.04 },
+      road: 'road', road2: 'trail', rivers: 3,
+      places: ['castle', 'city', 'city', 'village', 'village', 'port', 'tower', 'ruin', 'ruin', 'cave', 'temple', 'dot', 'camp'],
+      names: ['Hrafnborg', 'Kaldvik', 'Ulfsgard', 'Isbrann', 'Jarnholt', 'Skeljavik', 'Atalaya del Lobo', 'Túmulo de los Reyes', 'Ruinas de Vindhjem', 'Cueva del Aliento Helado', 'Santuario del Cuerno', 'Ormstad', 'Campamento de los Gigantes'],
+      regions: ['Provincia de Hjaldmark', 'Marca del Hielo', 'Tundra de Ulfr'], seas: ['Mar de los Témpanos', 'Bahía de Kald'],
+      scatter: [{ k: 'pine', n: 40, on: ['snow', 'land', 'forest'] }, { k: 'rocks', n: 12, on: ['snow', 'waste'] }],
+      near: [{ k: 'camp', n: 2 }],
+    },
+    {
+      id: 'cazador', name: 'Reinos del Cazador de Monstruos', ico: '🐺', skin: 'oscuro', land: 'continent', bias: { m: 0.12, tt: -0.06 },
+      road: 'road', road2: 'trail', rivers: 4,
+      places: ['city', 'castle', 'village', 'village', 'village', 'port', 'tower', 'ruin', 'cave', 'camp', 'temple', 'dot'],
+      names: ['Velgrad', 'Czarnobór', 'Mglista', 'Zórawin', 'Bagnisko', 'Puerto Krivoles', 'Wronia Wieża', 'Ruinas de Stara Kuźnia', 'Guarida de la Estriga', 'Campamento del Brujo', 'Círculo de Piedras', 'Dziki Bród'],
+      regions: ['Reino de Wyzmar', 'Ciénagas de Bagno', 'Ducado del Sur'], seas: ['Mar del Norte Gris', 'Golfo de las Sirenas'],
+      scatter: [{ k: 'tree', n: 35, on: ['forest', 'grass', 'land'] }, { k: 'rocks', n: 6, on: ['land', 'waste'] }],
+      near: [{ k: 'camp', n: 2 }, { k: 'dog', n: 2 }],
+    },
+    {
+      id: 'soleada', name: 'Costa Soleada', ico: '🌴', skin: 'cyberpunk', land: 'archi', bias: { tt: 0.2, m: 0.06 },
+      road: 'highway', road2: 'road', rivers: 1,
+      places: ['city', 'city', 'port', 'port', 'village', 'village', 'tower', 'castle', 'dot', 'dot', 'dot'],
+      names: ['Downtown Sol', 'Playa Flamenco', 'Marina Coral', 'Puerto Neón', 'Barrio Viejo', 'Cayo Pelícano', 'Torre Palmera', 'Mansión del Capo', 'Aeródromo Sur', 'Muelle 9', 'Isla Estrella'],
+      regions: ['Condado de Costa Soleada', 'Los Cayos'], seas: ['Océano Turquesa', 'Bahía de las Lanchas'],
+      scatter: [{ k: 'tree', n: 30, on: ['grass', 'land', 'desert'] }],
+      near: [{ k: 'grill', n: 3 }, { k: 'dog', n: 3 }],
+    },
+    {
+      id: 'arenas', name: 'Arenas del Sultán', ico: '🏜️', skin: 'aventura', land: 'continent', bias: { tt: 0.5, m: -0.15 },
+      road: 'trail', road2: 'road', rivers: 2,
+      places: ['city', 'castle', 'temple', 'village', 'village', 'port', 'ruin', 'ruin', 'cave', 'camp', 'tower', 'dot'],
+      names: ['Qasr al-Nur', 'Fortaleza de Ámbar', 'Templo del Sol Dormido', 'Oasis Zafiro', 'Wadi Sarab', 'Puerto Especias', 'Ruinas de Iram', 'Necrópolis Roja', 'Cueva de los Mil Ecos', 'Caravana del Halcón', 'Minarete Solitario', 'Pozo de Hama'],
+      regions: ['Sultanato de Zahra', 'Mar de Dunas'], seas: ['Golfo de las Perlas'],
+      scatter: [{ k: 'cactus', n: 20, on: ['desert', 'waste'] }, { k: 'rocks', n: 20, on: ['desert', 'waste'] }],
+      near: [{ k: 'camp', n: 3 }],
+    },
   ];
 })(window.MW);

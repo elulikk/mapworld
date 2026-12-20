@@ -821,6 +821,31 @@
       box.appendChild(b);
     }
   }
+  function buildExamples() {
+    const box = $('exList');
+    for (const ex of MW.EXAMPLES || []) {
+      const sk = MW.SKINS[ex.skin], b = document.createElement('button');
+      b.title = ex.desc;
+      b.innerHTML = '<span>' + ex.ico + '</span><div><b>' + ex.name + '</b><small class="exDesc">' + ex.desc + '</small><small><i class="sw">' +
+        sk.swatch.map((c) => '<i style="background:' + c + '"></i>').join('') + '</i> ' + sk.name + '</small></div>';
+      b.onclick = () => openExample(ex, b);
+      box.appendChild(b);
+    }
+  }
+  async function openExample(ex, btn) {
+    if (btn.classList.contains('loading')) return;
+    btn.classList.add('loading');
+    try {
+      const r = await fetch('examples/' + ex.id + '.mapworld.json');
+      if (!r.ok) throw new Error(r.status);
+      const d = await r.json();
+      $('modal').classList.add('hidden');
+      pushHistory(); loadData(d); changed(); setUnsaved(false); fit();
+      toast('Ejemplo: «' + ex.name + '» · Ctrl+Z para volver');
+    } catch (e) {
+      toast('No pude abrir el ejemplo (¿hay conexión?)');
+    } finally { btn.classList.remove('loading'); }
+  }
   $('bNew').onclick = () => {
     // Si el mapa actual tiene cambios sin guardar en archivo, avisar y ofrecer guardarlo antes de reemplazarlo
     $('newWarnName').textContent = '«' + (S.name || 'Mapa') + '»';
@@ -1351,7 +1376,7 @@
   };
 
   // ------------------------------------------------------------ inicio
-  buildSkins(); buildPalette(); buildTemplates(); markScale(); setTool('terrain', 'grass'); updUndo();
+  buildSkins(); buildPalette(); buildTemplates(); buildExamples(); markScale(); setTool('terrain', 'grass'); updUndo();
   let loaded = false;
   try { const raw = localStorage.getItem(KEY); if (raw) { loadData(JSON.parse(raw)); loaded = true; } } catch (e) { /* nada guardado */ }
   if (!loaded) { generate('continent'); undoStack.length = 0; updUndo(); setUnsaved(false); }

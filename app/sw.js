@@ -1,11 +1,11 @@
 // Service worker de MapWorld: funciona offline y se actualiza solo.
 // Subí el número de versión cuando quieras forzar una recarga completa.
-const CACHE = 'mapworld-v12';
+const CACHE = 'mapworld-v13';
 const CORE = [
   './', 'index.html', 'manifest.webmanifest',
   'css/style.css',
   'js/util.js', 'js/terrain.js', 'js/skins.js', 'js/draw.js', 'js/town.js',
-  'js/render.js', 'js/templates.js', 'js/app.js', 'js/import.js', 'js/props.js',
+  'js/render.js', 'js/templates.js', 'js/examples.js', 'js/app.js', 'js/import.js', 'js/props.js',
   'icons/icon-192.png', 'icons/icon-512.png'
 ];
 

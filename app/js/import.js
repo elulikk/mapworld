@@ -278,19 +278,54 @@
 
   // Costas: en OSM la tierra queda a la izquierda del sentido de la línea y el agua a la derecha.
   // Se siembra agua/tierra a cada lado y se expanden ambas a la vez sin cruzar la línea de costa.
-  function coastWater(coast) {
-    if (!coast.length) return null;
-    const ctx = rasterCtx();
+  // Las costas cerradas (islas e islotes enteros dentro de la zona) se rellenan directo como tierra: sembrar
+  // a los costados de un islote chico deja semillas de tierra en el mar, que se expandían en franjas.
+  function coastWater(coastWays) {
+    if (!coastWays.length) return null;
+    const chains = joinChains(coastWays, true), coast = [], islands = [];
+    for (const c of chains) {
+      const a = c[0], z = c[c.length - 1];
+      (c.length > 3 && Math.hypot(a[0] - z[0], a[1] - z[1]) < 0.5 ? islands : coast).push(c);
+    }
+    const lab = new Uint8Array(GW * GH);
+    if (coast.length) raceCoast(coast, lab); else lab.fill(1);
+    if (islands.length) {
+      const ctx = rasterCtx(); ctx.fillStyle = '#000';
+      for (const r of islands) { ctx.beginPath(); r.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.closePath(); ctx.fill(); }
+      const m = readMask(ctx, 110);
+      for (let k = 0; k < m.length; k++) if (m[k]) lab[k] = 2;
+    }
+    return lab;
+  }
+  // Costas abiertas (cruzan el borde de la zona): la línea de costa parte el mapa en regiones; cada región
+  // es agua o tierra según la mayoría de las semillas sembradas a cada lado de la costa (agua a la derecha).
+  // Votar por región evita que unas pocas semillas del lado equivocado (estrechos, penínsulas finas)
+  // se expandan por el mar abierto en franjas.
+  function raceCoast(coast, lab) {
+    const N = GW * GH, ctx = rasterCtx();
     ctx.strokeStyle = '#000'; ctx.lineWidth = CELL * 1.6; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     for (const g of coast) { ctx.beginPath(); g.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.stroke(); }
-    const bar = readMask(ctx, 40), lab = new Uint8Array(GW * GH), q = new Int32Array(GW * GH);
-    let qh = 0, qt = 0;
-    const seed = (x, y, v) => {
+    const bar = readMask(ctx, 40), q = new Int32Array(N), comp = new Int32Array(N).fill(-1);
+    // 1. regiones separadas por la costa
+    let nc = 0;
+    for (let s = 0; s < N; s++) {
+      if (bar[s] || comp[s] >= 0) continue;
+      let qh = 0, qt = 0; comp[s] = nc; q[qt++] = s;
+      while (qh < qt) {
+        const k = q[qh++], i = k % GW;
+        if (i > 0 && !bar[k - 1] && comp[k - 1] < 0) { comp[k - 1] = nc; q[qt++] = k - 1; }
+        if (i < GW - 1 && !bar[k + 1] && comp[k + 1] < 0) { comp[k + 1] = nc; q[qt++] = k + 1; }
+        if (k >= GW && !bar[k - GW] && comp[k - GW] < 0) { comp[k - GW] = nc; q[qt++] = k - GW; }
+        if (k < N - GW && !bar[k + GW] && comp[k + GW] < 0) { comp[k + GW] = nc; q[qt++] = k + GW; }
+      }
+      nc++;
+    }
+    // 2. votos de las semillas
+    const wv = new Float32Array(nc), lv = new Float32Array(nc);
+    const vote = (x, y, arr) => {
       const i = Math.floor(x / CELL), j = Math.floor(y / CELL);
       if (i < 0 || j < 0 || i >= GW || j >= GH) return;
-      const k = j * GW + i;
-      if (bar[k] || lab[k]) return;
-      lab[k] = v; q[qt++] = k;
+      const c = comp[j * GW + i]; if (c >= 0) arr[c]++;
     };
     for (const g of coast) {
       for (let s = 1; s < g.length; s++) {
@@ -299,26 +334,26 @@
         const rx = -dy / L, ry = dx / L, steps = Math.max(1, Math.ceil(L / (CELL * 2)));
         for (let t = 0; t < steps; t++) {
           const f = (t + 0.5) / steps, mx = a[0] + dx * f, my = a[1] + dy * f;
-          seed(mx + rx * CELL * 2.2, my + ry * CELL * 2.2, 1);
-          seed(mx - rx * CELL * 2.2, my - ry * CELL * 2.2, 2);
+          vote(mx + rx * CELL * 1.6, my + ry * CELL * 1.6, wv);
+          vote(mx - rx * CELL * 1.6, my - ry * CELL * 1.6, lv);
         }
       }
     }
-    const grow = (ignoreBar) => {
-      while (qh < qt) {
-        const k = q[qh++], v = lab[k], i = k % GW;
-        const nb = [i > 0 ? k - 1 : -1, i < GW - 1 ? k + 1 : -1, k - GW, k + GW];
-        for (const n of nb) {
-          if (n < 0 || n >= lab.length || lab[n] || (!ignoreBar && bar[n])) continue;
-          lab[n] = v; q[qt++] = n;
-        }
+    // 3. cada región toma su mayoría; la línea de costa y las regiones sin votos, la del vecino más cercano
+    let qh = 0, qt = 0;
+    for (let k = 0; k < N; k++) {
+      const c = comp[k];
+      if (c >= 0 && wv[c] + lv[c] > 0) { lab[k] = wv[c] >= lv[c] ? 1 : 2; q[qt++] = k; }
+    }
+    while (qh < qt) {
+      const k = q[qh++], v = lab[k], i = k % GW;
+      const nb = [i > 0 ? k - 1 : -1, i < GW - 1 ? k + 1 : -1, k - GW, k + GW];
+      for (const n of nb) {
+        if (n < 0 || n >= N || lab[n]) continue;
+        lab[n] = v; q[qt++] = n;
       }
-    };
-    grow(false);
-    qh = 0; qt = 0;
-    for (let k = 0; k < lab.length; k++) if (lab[k]) q[qt++] = k;
-    grow(true);
-    return lab;
+    }
+    if (!qt) lab.fill(1);
   }
 
   function convert(data, b, km) {
