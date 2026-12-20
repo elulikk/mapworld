@@ -2,7 +2,7 @@
 import { MW, W, H, $, S, R, toast } from './ctx.js';
 import { buildWorld, townData, templateObjects } from './generate.js';
 import { pushHistory } from './history.js';
-import { changed, loadData, setUnsaved, isUnsaved } from './files.js';
+import { changed, loadData, setUnsaved, isUnsaved, startWorld } from './files.js';
 import { select } from './tools.js';
 import { schedule, fit } from './view.js';
 import { markSkin, setScale, refreshPreviews } from './ui.js';
@@ -16,7 +16,7 @@ export function generate(type) {
     S.terrain.setGrid(t.g);
     S.objects = t.objects;
     S.name = t.name; $('mapName').value = S.name;
-    setScale('town', true);
+    setScale('town', true); startWorld();
     S.lineRev++; select(null); R.dirty = true; schedule(); changed();
     return;
   }
@@ -26,7 +26,7 @@ export function generate(type) {
     w.objs.push({ id: MW.uid(), t: 'place', kind: 'compass', x: W - 160, y: H - 170, s: 1 });
     w.objs.push({ id: MW.uid(), t: 'label', kind: 'title', text: S.name || 'Mi mundo', x: W / 2, y: 95, size: 72, angle: 0 });
   }
-  pushHistory();
+  pushHistory(); startWorld();
   S.terrain.setGrid(w.g); S.objects = w.objs; S.lineRev++;
   select(null); R.dirty = true; schedule(); changed();
 }
@@ -35,7 +35,7 @@ function applyTemplate(tpl) {
   pushHistory();
   S.objects = templateObjects(S.terrain, tpl);
   S.skin = MW.SKINS[tpl.skin] ? tpl.skin : S.skin;
-  S.name = tpl.name; $('mapName').value = S.name;
+  S.name = tpl.name; $('mapName').value = S.name; startWorld();
   S.lineRev++; select(null); markSkin(); setScale('world', true); refreshPreviews(); R.dirty = true; schedule(); changed();
 }
 

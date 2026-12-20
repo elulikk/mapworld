@@ -6,6 +6,7 @@ import '../terrain.ts';
 import '../skins.js';
 import '../draw.js';
 import '../render.js';
+import { newWorld, newMap } from '../format.ts';
 
 export { MW };
 export const W = 2400, H = 1600;
@@ -16,7 +17,8 @@ export const D = MW.draw;
 export const $ = (id) => /** @type {any} */ (document.getElementById(id));
 
 /** @type {import('./types.ts').EditorState} */
-export const S = { w: W, h: H, skin: 'pergamino', name: 'Mi mundo', scale: 'world', terrain: new MW.Terrain(W, H, 1), objects: [], lineRev: 0 };
+export const S = { w: W, h: H, skin: 'pergamino', name: 'Mi mundo', scale: 'world', terrain: new MW.Terrain(W, H, 1), objects: [], lineRev: 0,
+  doc: newWorld(newMap({ name: 'Mi mundo', w: W, h: H, skin: 'pergamino' })) };
 MW.state = S;
 export const R = new MW.Renderer(S);
 export const canvas = /** @type {HTMLCanvasElement} */ ($('view'));

@@ -1,12 +1,14 @@
 // @ts-check
 // MapWorld — editor: autoguardado, abrir y guardar archivos, arrastrar y soltar, exportar PNG.
 import { MW, W, H, $, S, R, toast } from './ctx.js';
-import { ser, pushHistory, undoStack, updUndo } from './history.js';
+import { migrate, openMap, saveMap, newWorld, newMap, FormatError } from '../format.ts';
+import { pushHistory, undoStack, updUndo } from './history.js';
 import { select } from './tools.js';
 import { schedule, fit } from './view.js';
 import { markSkin, setScale, refreshPreviews } from './ui.js';
 
-const KEY = 'mapworld.autosave.v1';
+// El autoguardado va en v2; el de v1 (hasta MapWorld v2.1) se lee si no hay otro
+const KEY = 'mapworld.autosave.v2', KEY_V1 = 'mapworld.autosave.v1';
 /** @type {ReturnType<typeof setTimeout> | 0} */
 let saveTimer = 0;
 export function changed() { clearTimeout(saveTimer); saveTimer = setTimeout(autosave, 700); setUnsaved(true); }
@@ -23,30 +25,35 @@ export function setUnsaved(v) {
   document.title = (v ? '• ' : '') + (S.name || 'Mapa') + ' — MapWorld';
 }
 
-/** @returns {import('./types.ts').MapFileV1} */
+/** El mapa abierto como archivo (formato v2, con los demás mapas del mundo si los hay). */
 export function mapData() {
-  return { app: 'MapWorld', v: 1, name: S.name, w: S.w, h: S.h, skin: S.skin, scale: S.scale, mpp: S.mpp || null, terrain: S.terrain.encode(), objects: JSON.parse(ser(S.objects)) };
+  return saveMap(S.doc, { name: S.name, skin: S.skin, scale: S.scale, mpp: S.mpp || null, terrain: S.terrain.encode(), objects: S.objects });
+}
+// Mapa nuevo (generado, plantilla, lugar real): es otro mundo, con ids nuevos
+export function startWorld() {
+  S.doc = newWorld(newMap({ name: S.name, w: W, h: H, skin: S.skin, scale: S.scale }));
 }
 function autosave() { saveTimer = 0; try { localStorage.setItem(KEY, JSON.stringify(mapData())); } catch (e) { /* sin almacenamiento */ } }
 // Guardar ya mismo (al cerrar u ocultar la app: el autoguardado espera 700 ms y se podía perder lo último)
 export function flush() { if (saveTimer) { clearTimeout(saveTimer); saveTimer = 0; autosave(); } }
 
-// d viene de JSON.parse: se valida acá
-/** @param {any} d */
+// d viene de JSON.parse, de cualquier versión: migrate lo valida y lo pasa a v2 (lanza FormatError si no sirve)
+/** @param {unknown} d */
 export function loadData(d) {
-  if (!d || d.app !== 'MapWorld' || !d.terrain) throw new Error('Archivo no válido');
-  S.name = d.name || 'Mi mundo'; $('mapName').value = S.name;
-  S.skin = MW.SKINS[d.skin] ? d.skin : 'pergamino';
-  S.terrain.setGrid(MW.Terrain.decode(d.terrain, S.terrain.grid.length));
-  S.objects = Array.isArray(d.objects) ? d.objects : [];
-  S.mpp = d.mpp || null;
-  S.lineRev++; select(null); markSkin(); setScale(d.scale, true); refreshPreviews(); R.dirty = true; schedule();
+  const { doc, map, objects } = openMap(migrate(d));
+  S.doc = doc;
+  S.name = map.name; $('mapName').value = S.name;
+  S.skin = MW.SKINS[map.skin] ? map.skin : 'pergamino';
+  S.terrain.setGrid(MW.Terrain.decode(map.terrain, S.terrain.grid.length));
+  S.objects = objects;
+  S.mpp = map.mpp;
+  S.lineRev++; select(null); markSkin(); setScale(map.scale, true); refreshPreviews(); R.dirty = true; schedule();
 }
 
 // Recupera el último mapa de la sesión anterior. Devuelve si había uno.
 export function loadAutosave() {
   let loaded = false;
-  try { const raw = localStorage.getItem(KEY); if (raw) { loadData(JSON.parse(raw)); loaded = true; } } catch (e) { /* nada guardado */ }
+  try { const raw = localStorage.getItem(KEY) || localStorage.getItem(KEY_V1); if (raw) { loadData(JSON.parse(raw)); loaded = true; } } catch (e) { /* nada guardado */ }
   if (loaded) { let u = false; try { u = localStorage.getItem(UNSAVED_KEY) === '1'; } catch (e) { /* nada */ } setUnsaved(u); }
   return loaded;
 }
@@ -69,7 +76,7 @@ function openFile(f) {
   const rd = new FileReader();
   rd.onload = () => {
     try { pushHistory(); loadData(JSON.parse(String(rd.result))); changed(); setUnsaved(false); fit(); toast('Mapa abierto: «' + S.name + '» · Ctrl+Z para volver'); }
-    catch (err) { undoStack.pop(); updUndo(); toast('No pude abrir ese archivo'); }
+    catch (err) { undoStack.pop(); updUndo(); toast(err instanceof FormatError ? err.message : 'No pude abrir ese archivo'); }
   };
   rd.readAsText(f);
 }

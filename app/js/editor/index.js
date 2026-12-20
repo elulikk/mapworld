@@ -4,7 +4,7 @@
 import { MW, $, S, R, E, toast } from './ctx.js';
 import { kindNames } from './catalog.js';
 import { pushHistory, undoStack, updUndo } from './history.js';
-import { changed, setUnsaved, loadAutosave, initFiles } from './files.js';
+import { changed, setUnsaved, loadAutosave, initFiles, startWorld } from './files.js';
 import { select, removeObj } from './tools.js';
 import { schedule, fit } from './view.js';
 import { buildSkins, buildPalette, markSkin, markScale, setScale, setTool, refreshOpts, refreshPreviews, refreshSkinCards, initUi } from './ui.js';
@@ -26,7 +26,7 @@ MW.app = {
     pushHistory();
     S.terrain.setGrid(grid); S.objects = objects;
     if (skin && MW.SKINS[skin]) S.skin = skin;
-    S.name = name || S.name; $('mapName').value = S.name;
+    S.name = name || S.name; $('mapName').value = S.name; startWorld();
     S.lineRev++; select(null); markSkin(); setScale(scale || 'world', true); refreshPreviews(); R.dirty = true; fit(); changed();
   },
   toast: toast,
