@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "check": "tsc --noEmit && vitest run"
+    "check": "tsc --noEmit && vitest run",
+    "render-hash": "node test/render-hash.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

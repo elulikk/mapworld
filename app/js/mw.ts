@@ -3,6 +3,7 @@
 // Los módulos ya pasados a TypeScript exportan sus funciones con nombre (preferir eso en código nuevo)
 // y además las cuelgan acá para los módulos .js que todavía usan MW.
 import type * as Util from './util.ts';
+import type * as Ter from './terrain.ts';
 
 export interface MWSpace {
   // util.ts
@@ -21,10 +22,10 @@ export interface MWSpace {
   hexRGB: typeof Util.hexRGB;
   rgba: typeof Util.rgba;
   // terrain.ts
-  CELL: number;
-  KINDS: readonly string[];
-  KIND_INDEX: Record<string, number>;
-  Terrain: any; // se tipa cuando terrain.ts pase a clase
+  CELL: typeof Ter.CELL;
+  KINDS: typeof Ter.KINDS;
+  KIND_INDEX: Record<string, number>; // los .js lo indexan con cualquier texto
+  Terrain: typeof Ter.Terrain;
   // Lo demás (skins, dibujo, render, editor…) todavía no tiene tipos
   [key: string]: any;
 }
