@@ -11,7 +11,7 @@ import '../examples.js';
 
 export function generate(type) {
   if (type === 'town') {
-    const t = townData();
+    const t = townData(S.terrain);
     pushHistory();
     S.terrain.setGrid(t.g);
     S.objects = t.objects;
@@ -21,7 +21,7 @@ export function generate(type) {
     return;
   }
   setScale('world', true);
-  const w = buildWorld(type, null, (Math.random() * 1e6) | 0);
+  const w = buildWorld(S.terrain, type, null, (Math.random() * 1e6) | 0);
   if (type === 'continent' || type === 'archi') {
     w.objs.push({ id: MW.uid(), t: 'place', kind: 'compass', x: W - 160, y: H - 170, s: 1 });
     w.objs.push({ id: MW.uid(), t: 'label', kind: 'title', text: S.name || 'Mi mundo', x: W / 2, y: 95, size: 72, angle: 0 });
@@ -33,7 +33,7 @@ export function generate(type) {
 
 function applyTemplate(tpl) {
   pushHistory();
-  S.objects = templateObjects(tpl);
+  S.objects = templateObjects(S.terrain, tpl);
   S.skin = MW.SKINS[tpl.skin] ? tpl.skin : S.skin;
   S.name = tpl.name; $('mapName').value = S.name;
   S.lineRev++; select(null); markSkin(); setScale('world', true); refreshPreviews(); R.dirty = true; schedule(); changed();

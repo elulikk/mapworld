@@ -6,9 +6,10 @@ import './util.ts';
 import './terrain.ts';
 import './skins.js';
 import './editor/index.js';
+import { TOWN_KM, buildQuery, polyClass, roadClass, roadClassTown, poiIcon, joinChains } from './osm.ts';
 
 const W = 2400, H = 1600, CELL = MW.CELL, GW = Math.ceil(W / CELL), GH = Math.ceil(H / CELL);
-const ASPECT = W / H, TOWN_KM = 6;
+const ASPECT = W / H;
 const ENDPOINTS = [
   'https://overpass-api.de/api/interpreter',
   'https://overpass.private.coffee/api/interpreter',
@@ -131,39 +132,6 @@ async function searchPhoton(q) {
 }
 
 // ------------------------------------------------------------ descarga (Overpass)
-function buildQuery(b, km) {
-  const bb = [b.s, b.w, b.n, b.e].map((v) => v.toFixed(5)).join(',');
-  const q = [];
-  const wr = (f) => q.push('way' + f + ';', 'relation' + f + ';');
-  if (km < TOWN_KM) { // escala Pueblo
-    q.push('way["natural"="coastline"];', 'way["waterway"];', 'way["building"];', 'way["highway"];', 'way["barrier"~"^(fence|wall|hedge)$"];');
-    wr('["natural"="water"]'); wr('["waterway"="riverbank"]');
-    wr('["landuse"~"^(forest|grass|meadow|farmland|orchard|allotments)$"]');
-    wr('["natural"~"^(wood|wetland|sand|beach|bare_rock|scree|grassland|heath)$"]');
-    wr('["leisure"~"^(park|garden|pitch|swimming_pool)$"]');
-    q.push('node["natural"~"^(tree|peak)$"];', 'node["waterway"="waterfall"];', 'node["place"];', 'node["shop"];',
-      'node["amenity"~"^(place_of_worship|restaurant|cafe|bar|school|fountain|bench|fuel|ice_cream)$"];',
-      'node["tourism"~"^(hotel|guest_house|hostel|chalet|viewpoint|camp_site|attraction|information|museum)$"];',
-      'way["tourism"~"^(camp_site|hotel|guest_house|hostel)$"];', 'way["amenity"~"^(place_of_worship|school|restaurant|cafe)$"];');
-    return '[out:json][timeout:150][bbox:' + bb + '];(' + q.join('') + ');out geom qt;';
-  }
-  q.push('way["natural"="coastline"];');
-  wr('["natural"="water"]'); wr('["waterway"="riverbank"]'); wr('["natural"="glacier"]');
-  q.push('way["waterway"="river"];');
-  q.push('node["place"~"^(city|town|sea|ocean|state)$"];', 'node["natural"~"^(peak|volcano)$"];');
-  if (km < 160) {
-    wr('["landuse"="forest"]'); wr('["natural"="wood"]');
-    wr('["natural"~"^(wetland|sand|beach|bare_rock|scree|desert)$"]');
-    q.push('way["highway"~"^(motorway|trunk|primary)$"];', 'node["place"="village"];', 'node["natural"="bay"]["name"];');
-  }
-  if (km < 40) {
-    wr('["landuse"~"^(grass|meadow)$"]'); wr('["natural"~"^(grassland|heath)$"]'); wr('["leisure"="park"]');
-    q.push('way["highway"~"^(secondary|tertiary)$"];', 'way["waterway"="stream"];', 'node["place"="hamlet"];', 'node["historic"="castle"];');
-  }
-  if (km < 8) q.push('way["highway"~"^(residential|unclassified|track|path)$"];');
-  return '[out:json][timeout:150][bbox:' + bb + '];(' + q.join('') + ');out geom qt;';
-}
-
 async function overpass(query) {
   let last = null;
   for (let i = 0; i < ENDPOINTS.length; i++) {
@@ -183,83 +151,6 @@ async function overpass(query) {
 }
 
 // ------------------------------------------------------------ conversión
-function polyClass(t) {
-  if (t.natural === 'water' || t.waterway === 'riverbank' || t.leisure === 'swimming_pool') return 'water';
-  if (t.leisure === 'pitch' || t.leisure === 'garden' || /^(farmland|orchard|allotments)$/.test(t.landuse || '')) return 'grass';
-  if (t.natural === 'glacier') return 'snow';
-  if (t.landuse === 'forest' || t.natural === 'wood') return 'forest';
-  if (t.natural === 'wetland') return 'swamp';
-  if (t.natural === 'sand' || t.natural === 'beach' || t.natural === 'desert') return 'desert';
-  if (t.natural === 'bare_rock' || t.natural === 'scree') return 'waste';
-  if (t.landuse === 'grass' || t.landuse === 'meadow' || t.natural === 'grassland' || t.natural === 'heath' || t.leisure === 'park') return 'grass';
-  return null;
-}
-function roadClass(h) {
-  if (h === 'motorway' || h === 'trunk') return ['highway', 0.9];
-  if (h === 'primary') return ['road', 1.1];
-  if (h === 'secondary' || h === 'tertiary') return ['road', 0.8];
-  if (h === 'track' || h === 'path') return ['trail', 0.8];
-  return ['road', 0.55];
-}
-// Escala Pueblo: ancho real en metros convertido a píxeles del mapa (mpp = metros por píxel)
-function roadClassTown(t, mpp) {
-  const h = t.highway;
-  if (/^(path|footway|steps|cycleway|bridleway|pedestrian|corridor)$/.test(h)) return ['trail', MW.clamp(1.6 / mpp / 1.2, 0.7, 2.2)];
-  const m = /^(motorway|trunk|primary)/.test(h) ? 12 : /^(secondary|tertiary)/.test(h) ? 9 : h === 'service' ? 4.5 : h === 'track' ? 4 : 7;
-  const px = m / mpp;
-  if (t.bridge && t.bridge !== 'no') return ['bridge', MW.clamp(px / 12, 0.5, 3)];
-  const unpaved = h === 'track' || /^(unpaved|dirt|gravel|ground|earth|grass|sand|compacted|fine_gravel|pebblestone)$/.test(t.surface || '');
-  return unpaved ? ['dirt', MW.clamp(px / 8, 0.4, 3)] : ['street', MW.clamp(px / 9, 0.4, 3)];
-}
-function poiIcon(t) {
-  if (t.waterway === 'waterfall') return 'waterfall';
-  const a = t.amenity, tr = t.tourism;
-  if (a === 'place_of_worship') return 'church';
-  if (a === 'school') return 'school';
-  if (a === 'fountain') return 'fountain';
-  if (a === 'bench') return 'bench';
-  if (a === 'fuel') return 'car';
-  if (/^(restaurant|cafe|bar|ice_cream)$/.test(a || '') || t.shop) return 'store';
-  if (/^(hotel|guest_house|hostel|chalet)$/.test(tr || '')) return 'inn';
-  if (tr === 'viewpoint') return 'lookout';
-  if (tr === 'camp_site') return 'camp';
-  if (/^(attraction|information|museum)$/.test(tr || '')) return 'sign';
-  return null;
-}
-
-// Une tramos que comparten extremos en líneas (o anillos) más largos.
-function joinChains(lines, rings) {
-  const key = (p) => Math.round(p[0] * 4) + ',' + Math.round(p[1] * 4);
-  const pool = lines.filter((l) => l.length >= 2), used = new Uint8Array(pool.length), ends = new Map();
-  const add = (k, i) => { let a = ends.get(k); if (!a) ends.set(k, (a = [])); a.push(i); };
-  pool.forEach((l, i) => { add(key(l[0]), i); add(key(l[l.length - 1]), i); });
-  const out = [];
-  for (let i = 0; i < pool.length; i++) {
-    if (used[i]) continue;
-    used[i] = 1;
-    let chain = pool[i].slice();
-    for (let pass = 0; pass < 2; pass++) {
-      for (;;) {
-        if (rings && chain.length > 2 && key(chain[0]) === key(chain[chain.length - 1])) break;
-        const end = chain[chain.length - 1], ek = key(end), cand = ends.get(ek) || [];
-        let found = false;
-        for (const j of cand) {
-          if (used[j]) continue;
-          used[j] = 1; found = true;
-          const l = pool[j];
-          chain = chain.concat(key(l[0]) === ek ? l.slice(1) : l.slice(0, -1).reverse());
-          break;
-        }
-        if (!found) break;
-      }
-      if (rings) break;
-      chain.reverse();
-    }
-    out.push(chain);
-  }
-  return out;
-}
-
 function rasterCtx() {
   const c = document.createElement('canvas'); c.width = GW; c.height = GH;
   const ctx = c.getContext('2d'); ctx.scale(1 / CELL, 1 / CELL);

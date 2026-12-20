@@ -9,14 +9,15 @@ Por qué tocar el motor ahora: hoy todo cuelga de un objeto global `MW` (archivo
 ### Fase 0 — Cimientos (casi invisible para el usuario)
 
 1. ~~**Vite + módulos ES**~~ ✅ v2.1 (2026-12-20): los IIFE pasaron a módulos ES, `app.js` se partió en `app/js/editor/` (ctx, catalog, ui, tools, view, input, history, files, generate, dialogs, index), build con Vite a `dist/app/` publicado por GitHub Actions, `sw.js` generado con la lista de archivos con hash. Las bibliotecas (terreno, skins, dibujo, render, importar, propiedades) todavía se comunican por el espacio de nombres `MW`: pasarlas a `export` con nombre va junto con TypeScript (punto 2).
-2. **TypeScript gradual** y **tests con Vitest** — en curso:
-   - ✅ TypeScript 7 + Vitest 5 instalados; `tsconfig.json` chequea los `.ts` siempre y los `.js` solo con `// @ts-check`. `npm run check` (tipos + tests) corre en el workflow antes del build.
-   - ✅ `util.ts` tipado y con exports con nombre (además cuelga en `MW`); `mw.ts` declara el tipo de `MW`.
-   - ✅ Tests: utilidades, mapas de ejemplo (formato, decodificar/codificar terreno), pincel de terreno y plantillas (25 tests).
-   - ⏳ `terrain.ts`: renombrado pero con `// @ts-nocheck`; falta pasarlo a clase con tipos y tipar `MW.Terrain`.
-   - ⏳ Sumar `// @ts-check` a los `.js` de a uno (empezar por `editor/catalog.js`, `history.js`, `files.js`).
-   - ⏳ Tests de terreno incremental (que el campo recalculado alrededor del pincel dé igual que el entero), del generador de pueblos y de `import.js` (conversión de OSM).
-   - Referencia del render: `test/render-referencia.json` tiene el hash de píxeles de 3 ejemplos × 9 estilos (v2.0); se calcula en el navegador con el script de la sesión del 2026-12-20, no corre en Vitest.
+2. ~~**TypeScript gradual** y **tests con Vitest**~~ ✅ (2026-12-20, rama `fase-0-ts-ifltj1`, sin publicar):
+   - TypeScript 7 + Vitest 5; `tsconfig.json` chequea los `.ts` siempre y los `.js` solo con `// @ts-check`. `npm run check` (tipos + tests) corre en el workflow antes del build.
+   - En TypeScript: `util.ts`, `terrain.ts` (clase `Terrain` con tipos estrictos; exporta `CELL`, `KINDS`, `KIND_INDEX`), `osm.ts` (la parte de la importación de OpenStreetMap que no usa canvas: consulta Overpass y clasificación de etiquetas) y `mw.ts` (tipo de `MW`). `editor/types.ts` tiene los tipos compartidos: estado del mapa, objetos, archivo v1, gestos, estado de edición y catálogo.
+   - Con `// @ts-check`: `editor/ctx`, `history`, `catalog`, `files`, `view`, `index`; `examples`, `main`, `templates`, `pwa`.
+   - `editor/generate.js` ya no depende del editor ni del DOM: recibe el terreno (`buildWorld(T, …)`, `townData(T, seed)`, `templateObjects(T, tpl, seed)`) y corre en Node.
+   - 58 tests: utilidades, mapas de ejemplo, terreno (incluido el recálculo incremental contra el entero, con 40 rondas de pinceladas al azar), generadores (continente, archipiélago, pueblo y cada plantilla: datos válidos y reproducibles con la misma semilla) y OSM (consulta, biomas, caminos, íconos, unión de tramos).
+   - Bugs que encontraron los tests: (1) al pintar contra el borde del mapa, el campo incremental del terreno no daba igual que el entero en el margen exterior (invisible casi siempre: es fuera del mapa); (2) el pueblo al azar ubicaba casas, camping y árboles mirando los biomas del mapa que estaba abierto antes, no los del pueblo nuevo.
+   - Render: `npm run render-hash` (`test/render-hash.mjs`) abre el build en Chromium y saca el hash de píxeles de 3 ejemplos × 9 estilos, esperando las fuentes web. Los hashes dependen del navegador y de las fuentes, así que se compara antes/después en la misma máquina. `test/render-referencia.json` quedó como la referencia de v2.0 en la PC (otro método de hash). Cada paso de esta etapa se verificó idéntico al build de `main`.
+   - Pendiente para más adelante (de a poco, cuando se toque cada archivo): `// @ts-check` en `editor/generate`, `dialogs`, `tools`, `input`, `ui`, `props`, `render`, `skins`, `town`, `import` y `draw` (de menos a más errores en ese orden aproximado), y un test de la conversión completa de OSM en el navegador (rasteriza con canvas).
 3. **Formato de mundo v2:** un mundo contiene mapas; cada mapa tiene capas; cada objeto tiene `id`. Versión de esquema y migración automática desde los `.mapworld.json` actuales.
 4. **IndexedDB:** biblioteca de mundos (varios mapas, sin tope de 5 MB) con autosave ahí; localStorage solo para preferencias.
 5. **Deshacer por comandos** (en vez de copias del estado), base para capas y mapas grandes.

@@ -1,12 +1,15 @@
 // MapWorld — editor: generadores de mapas (continente, archipiélago, pueblo al azar y plantillas).
 // Solo arman los datos (grilla de terreno y objetos); quien los llama los aplica al mapa.
-import { MW, W, H, S } from './ctx.js';
+// No dependen del editor ni del DOM: reciben el terreno del mapa (medidas y biomas) y corren en Node.
+import { MW } from '../mw.ts';
+import '../util.ts';
+import '../terrain.ts';
 import '../templates.js';
 
 // Terreno de un mundo nuevo: 'sea' | 'land' | 'continent' | 'archi', con montañas y colinas.
-export function buildWorld(type, bias, seed) {
+export function buildWorld(T, type, bias, seed) {
   bias = bias || {};
-  const T = S.terrain, gw = T.gw, gh = T.gh, g = new Uint8Array(gw * gh);
+  const W = T.w, H = T.h, gw = T.gw, gh = T.gh, g = new Uint8Array(gw * gh);
   const objs = [];
   if (type === 'sea') g.fill(1);
   else if (type === 'land') g.fill(0);
@@ -59,8 +62,8 @@ export function buildWorld(type, bias, seed) {
 
 // Pueblo al azar: arroyo, calle principal con transversales, puentes, casas, plaza, lugares y detalles.
 // Devuelve { g, objects, name }.
-export function townData() {
-  const seed = (Math.random() * 1e6) | 0, rnd = MW.rng(seed), T = S.terrain, gw = T.gw, gh = T.gh, g = new Uint8Array(gw * gh);
+export function townData(T, seed = (Math.random() * 1e6) | 0) {
+  const W = T.w, H = T.h, rnd = MW.rng(seed), gw = T.gw, gh = T.gh, g = new Uint8Array(gw * gh);
   for (let j = 0; j < gh; j++) {
     for (let i = 0; i < gw; i++) {
       const x = i * MW.CELL, y = j * MW.CELL, n = MW.fbm(i / 45, j / 45, seed, 4);
@@ -68,6 +71,8 @@ export function townData() {
       g[j * gw + i] = n + 0.3 * edge > 0.63 ? 3 : n < 0.37 ? 0 : 2;
     }
   }
+  // Bioma en la grilla nueva (no en la del mapa abierto, que todavía es el anterior)
+  const kindAt = (x, y) => g[MW.clamp((y / MW.CELL) | 0, 0, gh - 1) * gw + MW.clamp((x / MW.CELL) | 0, 0, gw - 1)];
   const pick = (a) => a[(rnd() * a.length) | 0];
   const wig = (a, b, amp) => {
     const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, A = L * amp * (rnd() < 0.5 ? -1 : 1), ph = rnd() * 6, pts = [];
@@ -121,7 +126,7 @@ export function townData() {
         if (rnd() < 0.22) continue;
         const bw = 20 + rnd() * 14, bd = 15 + rnd() * 9, off = 7 * s.w + 7 + bd / 2 + rnd() * 5;
         const cx = q[i * 2] + nx * side * off, cy = q[i * 2 + 1] + ny * side * off;
-        if (!free(cx, cy, bd / 2 - 1) || T.kindAt(cx, cy) === 1) continue;
+        if (!free(cx, cy, bd / 2 - 1) || kindAt(cx, cy) === 1) continue;
         const a = bw / 2, b = bd / 2, P = [];
         for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) P.push(Math.round((cx + tx * a * u + nx * b * v) * 10) / 10, Math.round((cy + ty * a * u + ny * b * v) * 10) / 10);
         bldgs.push({ id: MW.uid(), t: 'bldg', kind: rnd() < 0.1 ? 'big' : 'house', pts: P, cx: cx, cy: cy });
@@ -146,7 +151,7 @@ export function townData() {
   put('school', 1.3, 'Escuela N° ' + (1 + ((rnd() * 300) | 0)), 600, nearMain);
   put('mill', 1.4, 'Molino Viejo', 600, nearCreek);
   put('lookout', 1.3, 'Mirador ' + pick(['del Cerro', 'del Cóndor', 'Las Nubes']), 600, (x, y) => y < H * 0.3);
-  put('camp', 1.3, 'Camping ' + pick(['Los Pinos', 'El Arroyo', 'Las Lajas']), 600, (x, y) => T.kindAt(x, y) === 3 || T.kindAt(x, y) === 2);
+  put('camp', 1.3, 'Camping ' + pick(['Los Pinos', 'El Arroyo', 'Las Lajas']), 600, (x, y) => kindAt(x, y) === 3 || kindAt(x, y) === 2);
   put('pool', 1.1, null, 400, nearMain);
   for (let i = 0; i < 2; i++) put('garden', 1.2, null, 300);
   for (let i = 0; i < 3; i++) put('bench', 1, null, 300, nearPlaza);
@@ -161,7 +166,7 @@ export function townData() {
   // árboles y cerros
   const stamps = [];
   for (let i = 0, n = 0; i < 6000 && n < 260; i++) {
-    const x = 30 + rnd() * (W - 60), y = 60 + rnd() * (H - 90), k = T.kindAt(x, y);
+    const x = 30 + rnd() * (W - 60), y = 60 + rnd() * (H - 90), k = kindAt(x, y);
     if (k === 1 || !free(x, y, 12) || stamps.some((o) => Math.hypot(o.x - x, (o.y - y) * 1.3) < 26)) continue;
     const kind = k === 3 ? (rnd() < 0.5 ? 'pine' : 'tree') : rnd() < 0.35 ? 'bush' : rnd() < 0.5 ? 'tree' : 'pine';
     if (k !== 3 && rnd() < 0.55) continue;
@@ -186,9 +191,9 @@ export function townData() {
 
 // Plantilla: arma el mundo, lo pone en el terreno del mapa (los lugares se ubican mirando el agua)
 // y devuelve los objetos. Quien llama guarda el historial antes.
-export function templateObjects(tpl) {
-  const seed = (Math.random() * 1e6) | 0, rnd = MW.rng(seed + 77), T = S.terrain;
-  const w = buildWorld(tpl.land, tpl.bias, seed);
+export function templateObjects(T, tpl, seed = (Math.random() * 1e6) | 0) {
+  const W = T.w, H = T.h, rnd = MW.rng(seed + 77);
+  const w = buildWorld(T, tpl.land, tpl.bias, seed);
   T.setGrid(w.g);
   const objs = w.objs, lines = [], placed = [], labels = [], extras = [];
   const water = (x, y) => x < 0 || y < 0 || x >= W || y >= H || T.kindAt(x, y) === 1;
