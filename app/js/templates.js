@@ -1,3 +1,4 @@
+// @ts-check
 // MapWorld — plantillas: mundos de arranque completos (estilo, terreno, lugares con nombre, caminos, ríos y detalles).
 // Para sumar una plantilla nueva alcanza con agregar un objeto a esta lista.
 //   land: 'continent' | 'archi'      bias: { tt: + más cálido/seco, m: + más húmedo, volcano: cantidad }

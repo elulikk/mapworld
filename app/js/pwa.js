@@ -1,3 +1,4 @@
+// @ts-check
 // MapWorld — PWA: registra el service worker (solo en el build publicado) y avisa cuando hay versión nueva.
 export function registerSW() {
   // En desarrollo (Vite) no hay service worker: serviría archivos viejos mientras se edita.
@@ -18,7 +19,7 @@ export function registerSW() {
       const b = document.createElement('div');
       b.id = 'swUpdate'; b.className = 'swUpdate';
       b.innerHTML = '<span>✨ Hay una versión nueva de MapWorld.</span><button>Actualizar</button>';
-      b.querySelector('button').onclick = () => location.reload();
+      /** @type {HTMLButtonElement} */ (b.querySelector('button')).onclick = () => location.reload();
       document.body.appendChild(b);
     });
   });

@@ -1,6 +1,8 @@
+// @ts-check
 // MapWorld — editor: vista (zoom, desplazamiento), cuadro a cuadro, capa viva y superposiciones.
 import { MW, W, H, D, $, S, R, E, sizes, canvas, vctx, view } from './ctx.js';
 import { hitCircle } from './tools.js';
+/** @typedef {import('./types.ts').MapObject} MapObject */
 
 export function resize() {
   E.dpr = window.devicePixelRatio || 1;
@@ -14,18 +16,22 @@ export function fit() {
   view.ox = (r.width - W * view.z) / 2; view.oy = (r.height - H * view.z) / 2;
   schedule();
 }
+/** Zoom por un factor f alrededor del punto de la pantalla (sx, sy). @param {number} sx @param {number} sy @param {number} f */
 export function zoomAt(sx, sy, f) {
   const z = MW.clamp(view.z * f, 0.12, 5);
   view.ox = sx - ((sx - view.ox) * z) / view.z; view.oy = sy - ((sy - view.oy) * z) / view.z; view.z = z;
   schedule();
 }
+/** @param {{ clientX: number, clientY: number }} e */
 export function screenPt(e) { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+/** @param {{ clientX: number, clientY: number }} e @returns {import('./types.ts').MapPt} */
 export function toMap(e) { const p = screenPt(e); return { x: (p.x - view.ox) / view.z, y: (p.y - view.oy) / view.z, sx: p.x, sy: p.y }; }
 
 // ---- rendimiento: capa viva y modo borrador
 // Lo que se arrastra o se agrega con un pincel no se mete en el mapa en cada movimiento (eso obliga a
 // redibujar todo): se dibuja encima, en la capa viva, y el mapa se rehace una sola vez al soltar.
 // fresh = objeto nuevo (todavía no está en el mapa dibujado, no hace falta rehacerlo para sacarlo).
+/** @param {MapObject} o @param {boolean} [fresh] */
 export function live(o, fresh) {
   if (R.hidden.has(o)) { schedule(); return; }
   R.hidden.add(o);
@@ -34,6 +40,7 @@ export function live(o, fresh) {
 }
 // Mientras se pinta o se arrastra, el mapa se dibuja a la resolución de la pantalla (no a la completa):
 // se ve igual y cuesta hasta 4 veces menos. Al quedarse quieto un momento vuelve a la completa.
+/** @type {ReturnType<typeof setTimeout> | 0} */
 let hiresTimer = 0;
 export function draftOn() {
   clearTimeout(hiresTimer); hiresTimer = 0;
@@ -50,8 +57,13 @@ export function settle() {
   if (R.res !== MW.RES && !hiresTimer) hiresTimer = setTimeout(hires, 350);
   schedule();
 }
+/** @param {CanvasRenderingContext2D} ctx @param {any} sk estilo (MW.SKINS[…]) */
 function drawLive(ctx, sk) {
-  const list = [...R.hidden], maxY = (o) => { let m = -1e9; for (let i = 1; i < o.pts.length; i += 2) if (o.pts[i] > m) m = o.pts[i]; return m; };
+  /** @type {MapObject[]} */
+  const list = [...R.hidden];
+  /** @param {MapObject} o */
+  const maxY = (o) => { let m = -1e9; for (let i = 1; i < o.pts.length; i += 2) if (o.pts[i] > m) m = o.pts[i]; return m; };
+  /** @param {MapObject} o @returns {number} */
   const key = (o) => (o.t === 'line' ? -2e9 : o.t === 'bldg' ? -1e9 + maxY(o) : o.t === 'label' ? 2e9 : o.y);
   list.sort((a, b) => key(a) - key(b));
   for (const o of list) {
@@ -83,6 +95,7 @@ function frame() {
   $('zVal').textContent = Math.round(view.z * 100) + '%';
 }
 
+/** @param {CanvasRenderingContext2D} ctx */
 function overlays(ctx) {
   const sk = MW.SKINS[S.skin], px = 1 / view.z, tool = E.tool, drag = E.drag, cursor = E.cursor;
   if (drag && drag.type === 'line' && drag.pts.length >= 4) {

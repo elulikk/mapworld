@@ -1,5 +1,9 @@
+// @ts-check
 // MapWorld — editor: catálogo de herramientas de cada escala, tamaños y textos de ayuda.
 
+/** @typedef {import('./types.ts').ToolGroup} ToolGroup */
+
+/** @type {ToolGroup[]} */
 export const GROUPS = [
   { title: 'Herramientas', items: [
     { g: 'select', label: 'Mover', ico: '👆' },
@@ -43,6 +47,7 @@ export const GROUPS = [
   ] },
 ];
 const BASE = GROUPS.slice(0, 2), TEXTS = GROUPS[GROUPS.length - 1];
+/** @type {ToolGroup[]} */
 export const GROUPS_TOWN = BASE.concat([
   { title: 'Calles y agua (trazo)', items: [
     { g: 'line', k: 'street', label: 'Calle' }, { g: 'line', k: 'dirt', label: 'Calle de tierra' },
@@ -80,6 +85,7 @@ export const GROUPS_TOWN = BASE.concat([
   TEXTS,
 ]);
 
+/** @type {Record<string, import('./types.ts').SizeSpec>} */
 export const SIZE = {
   terrain: { min: 6, max: 160, step: 1, label: 'Pincel', fmt: (v) => v + 'px' },
   line: { min: 0.4, max: 3, step: 0.1, label: 'Grosor', fmt: (v) => v.toFixed(1) + '×' },
@@ -106,6 +112,7 @@ export const DENS = ['', 'Casitas', 'Barrio', 'Centro', 'Edificios', 'Torres'];
 
 // Nombre visible de cada tipo de objeto (para el panel de propiedades)
 export function kindNames() {
+  /** @type {Record<string, string>} */
   const m = { house: 'Casa', big: 'Edificio grande', church: 'Iglesia' };
   for (const grp of GROUPS.concat(GROUPS_TOWN)) for (const it of grp.items) if (it.k && !m[it.k]) m[it.k] = it.label;
   return m;

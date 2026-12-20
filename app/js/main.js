@@ -1,3 +1,4 @@
+// @ts-check
 // MapWorld — punto de entrada. El orden importa: primero las bibliotecas de dibujo,
 // después el editor (que publica MW.app) y por último los módulos que lo usan.
 import '../css/style.css';

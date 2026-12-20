@@ -1,3 +1,4 @@
+// @ts-check
 // MapWorld — editor: arranque. Conecta los módulos, publica MW.app para importar y propiedades,
 // y abre el último mapa (o genera un continente nuevo).
 import { MW, $, S, R, E, toast } from './ctx.js';
@@ -17,6 +18,10 @@ $('appVer').textContent = 'v' + __APP_VERSION__.replace(/\.0$/, '');
 
 // API para otros módulos (importar mundo real, panel de propiedades)
 MW.app = {
+  /**
+   * @param {Uint8Array} grid @param {import('./types.ts').MapObject[]} objects @param {string} name
+   * @param {string} [skin] @param {import('./types.ts').Scale} [scale]
+   */
   replaceWorld(grid, objects, name, skin, scale) {
     pushHistory();
     S.terrain.setGrid(grid); S.objects = objects;
@@ -31,8 +36,10 @@ MW.app = {
   select: select,
   tool: () => E.tool.g,
   hist: pushHistory,
+  /** @param {import('./types.ts').MapObject} o */
   remove: (o) => { removeObj(o); changed(); },
   objects: () => S.objects,
+  /** @param {boolean} [lines] @param {boolean} [save] */
   dirty(lines, save) { if (lines) S.lineRev++; R.dirty = true; schedule(); if (save) changed(); refreshOpts(); },
   names: kindNames,
 };
@@ -43,5 +50,5 @@ const loaded = loadAutosave();
 if (!loaded) { generate('continent'); undoStack.length = 0; updUndo(); setUnsaved(false); }
 if (loaded) toast('Se recuperó «' + S.name + '» de tu última sesión');
 if (document.fonts) {
-  Promise.all(MW.FONTS.map((f) => document.fonts.load(f).catch(() => null))).then(() => { R.dirty = true; refreshPreviews(); refreshSkinCards(); schedule(); });
+  Promise.all(MW.FONTS.map((/** @type {string} */ f) => document.fonts.load(f).catch(() => null))).then(() => { R.dirty = true; refreshPreviews(); refreshSkinCards(); schedule(); });
 }

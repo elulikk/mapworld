@@ -1,3 +1,4 @@
+// @ts-check
 // MapWorld — editor: autoguardado, abrir y guardar archivos, arrastrar y soltar, exportar PNG.
 import { MW, W, H, $, S, R, toast } from './ctx.js';
 import { ser, pushHistory, undoStack, updUndo } from './history.js';
@@ -6,6 +7,7 @@ import { schedule, fit } from './view.js';
 import { markSkin, setScale, refreshPreviews } from './ui.js';
 
 const KEY = 'mapworld.autosave.v1';
+/** @type {ReturnType<typeof setTimeout> | 0} */
 let saveTimer = 0;
 export function changed() { clearTimeout(saveTimer); saveTimer = setTimeout(autosave, 700); setUnsaved(true); }
 
@@ -13,6 +15,7 @@ export function changed() { clearTimeout(saveTimer); saveTimer = setTimeout(auto
 const UNSAVED_KEY = 'mapworld.unsaved.v1';
 let unsaved = false;
 export const isUnsaved = () => unsaved;
+/** @param {boolean} v */
 export function setUnsaved(v) {
   if (v !== unsaved) { unsaved = v; try { localStorage.setItem(UNSAVED_KEY, v ? '1' : '0'); } catch (e) { /* sin almacenamiento */ } }
   $('bSave').classList.toggle('unsaved', v);
@@ -20,6 +23,7 @@ export function setUnsaved(v) {
   document.title = (v ? '• ' : '') + (S.name || 'Mapa') + ' — MapWorld';
 }
 
+/** @returns {import('./types.ts').MapFileV1} */
 export function mapData() {
   return { app: 'MapWorld', v: 1, name: S.name, w: S.w, h: S.h, skin: S.skin, scale: S.scale, mpp: S.mpp || null, terrain: S.terrain.encode(), objects: JSON.parse(ser(S.objects)) };
 }
@@ -27,6 +31,8 @@ function autosave() { saveTimer = 0; try { localStorage.setItem(KEY, JSON.string
 // Guardar ya mismo (al cerrar u ocultar la app: el autoguardado espera 700 ms y se podía perder lo último)
 export function flush() { if (saveTimer) { clearTimeout(saveTimer); saveTimer = 0; autosave(); } }
 
+// d viene de JSON.parse: se valida acá
+/** @param {any} d */
 export function loadData(d) {
   if (!d || d.app !== 'MapWorld' || !d.terrain) throw new Error('Archivo no válido');
   S.name = d.name || 'Mi mundo'; $('mapName').value = S.name;
@@ -45,10 +51,11 @@ export function loadAutosave() {
   return loaded;
 }
 
+/** @param {Blob} blob @param {string} name */
 function download(blob, name) {
   if (window.AndroidBridge) { // dentro del APK de Android: guardar vía la app nativa en Descargas
     const rd = new FileReader();
-    rd.onload = () => { try { window.AndroidBridge.save(String(rd.result).split(',')[1], name, blob.type || 'application/octet-stream'); } catch (e) { toast('No pude guardar el archivo'); } };
+    rd.onload = () => { try { window.AndroidBridge?.save(String(rd.result).split(',')[1], name, blob.type || 'application/octet-stream'); } catch (e) { toast('No pude guardar el archivo'); } };
     rd.readAsDataURL(blob); return;
   }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
@@ -57,10 +64,11 @@ function download(blob, name) {
 }
 const fileName = () => (S.name || 'mapa').replace(/[\\/:*?"<>|]+/g, '').trim() || 'mapa';
 
+/** @param {Blob} f */
 function openFile(f) {
   const rd = new FileReader();
   rd.onload = () => {
-    try { pushHistory(); loadData(JSON.parse(rd.result)); changed(); setUnsaved(false); fit(); toast('Mapa abierto: «' + S.name + '» · Ctrl+Z para volver'); }
+    try { pushHistory(); loadData(JSON.parse(String(rd.result))); changed(); setUnsaved(false); fit(); toast('Mapa abierto: «' + S.name + '» · Ctrl+Z para volver'); }
     catch (err) { undoStack.pop(); updUndo(); toast('No pude abrir ese archivo'); }
   };
   rd.readAsText(f);
@@ -73,31 +81,32 @@ export function initFiles() {
     toast('Mapa guardado en Descargas');
   };
   $('bOpen').onclick = () => $('fileIn').click();
-  $('fileIn').onchange = (e) => {
-    const f = e.target.files[0]; if (!f) return;
-    openFile(f); e.target.value = '';
+  $('fileIn').onchange = () => {
+    const inp = $('fileIn'), f = inp.files[0]; if (!f) return;
+    openFile(f); inp.value = '';
   };
   // Arrastrar un .mapworld.json sobre la ventana lo abre
+  /** @param {DragEvent} e */
   const hasFiles = (e) => e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') >= 0;
   let dragN = 0;
   window.addEventListener('dragenter', (e) => { if (!hasFiles(e)) return; e.preventDefault(); dragN++; document.body.classList.add('dropping'); });
-  window.addEventListener('dragover', (e) => { if (!hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+  window.addEventListener('dragover', (e) => { if (!hasFiles(e)) return; e.preventDefault(); /** @type {DataTransfer} */ (e.dataTransfer).dropEffect = 'copy'; });
   window.addEventListener('dragleave', (e) => { if (!hasFiles(e)) return; if (--dragN <= 0) { dragN = 0; document.body.classList.remove('dropping'); } });
   window.addEventListener('drop', (e) => {
     if (!hasFiles(e)) return;
     e.preventDefault(); dragN = 0; document.body.classList.remove('dropping');
-    const f = e.dataTransfer.files[0]; if (f) openFile(f);
+    const f = e.dataTransfer?.files[0]; if (f) openFile(f);
   });
   $('bExport').onclick = () => {
     toast('Generando imagen…');
     setTimeout(() => {
       const c = document.createElement('canvas'), k = 2; c.width = W * k; c.height = H * k;
-      const ctx = c.getContext('2d'); ctx.setTransform(k, 0, 0, k, 0, 0);
+      const ctx = /** @type {CanvasRenderingContext2D} */ (c.getContext('2d')); ctx.setTransform(k, 0, 0, k, 0, 0);
       R.draw(ctx);
-      c.toBlob((b) => { download(b, fileName() + '.png'); toast('Imagen guardada en Descargas'); }, 'image/png');
+      c.toBlob((b) => { if (!b) return; download(b, fileName() + '.png'); toast('Imagen guardada en Descargas'); }, 'image/png');
     }, 30);
   };
-  $('mapName').addEventListener('input', (e) => { S.name = e.target.value; changed(); });
+  $('mapName').addEventListener('input', () => { S.name = $('mapName').value; changed(); });
   window.addEventListener('pagehide', flush);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
 }
