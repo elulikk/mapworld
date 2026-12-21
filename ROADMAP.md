@@ -23,7 +23,14 @@ Por qué tocar el motor ahora: hoy todo cuelga de un objeto global `MW` (archivo
    - El editor sigue editando un mapa con una lista plana: `openMap()` la arma (cada objeto lleva `layer`) y `saveMap()` la reparte, conservando los demás mapas y capas. Guardar y autoguardar escriben v2 (`mapworld.autosave.v2`; si no está, se lee el de v1). Mapa nuevo, plantilla o lugar real empiezan un mundo nuevo; deshacer vuelve también al mundo anterior.
    - 22 tests nuevos (80 en total) y prueba en Chromium: autoguardado v1, guardar y reabrir v2, mundo con 2 mapas y 2 capas, archivo de versión futura, deshacer.
    - Render idéntico a `main` (3 × 9, Chromium). El hash de render encontró un bug antes de publicar: al abrir un archivo se leía el terreno del mapa «pelado» (vacío) y el mapa quedaba sin costas; ahora `openMap()` devuelve el terreno aparte y hay un test.
-4. **IndexedDB:** biblioteca de mundos (varios mapas, sin tope de 5 MB) con autosave ahí; localStorage solo para preferencias.
+4. ~~**IndexedDB**~~ ✅ (2026-12-21, rama `fase-0-ts-ifltj1`, sin publicar):
+   - `app/js/store.ts`: biblioteca en IndexedDB (`worlds` con el mundo entero, `meta` con nombre, fecha, miniatura y si tiene cambios sin pasar a archivo). localStorage queda para el último mundo abierto (`mapworld.last`) y como respaldo si no hay IndexedDB. El autoguardado viejo de localStorage (v1 o v2) pasa solo a la biblioteca al arrancar y se borra.
+   - Cada mundo se autoguarda por separado, con miniatura; las escrituras van en fila. Empezar, abrir o importar otro mundo primero guarda lo pendiente del actual (`flush`), así no se pierden ni se mezclan los últimos cambios.
+   - Ventana **📂 Mis mundos** (botón Abrir y Ctrl+O): miniatura, nombre, cuándo se tocó, «sin archivo», abrir, borrar (con confirmación; el abierto no se borra) y «Abrir archivo…».
+   - Deshacer guarda también nombre, estilo, escala y mundo: deshacer después de abrir otro mundo vuelve al anterior entero (antes el nombre no volvía y el mundo quedaba guardado con el nombre del otro).
+   - 9 tests nuevos (89) con `fake-indexeddb`, incluido un mundo de más de 5 MB. Prueba en Chromium: paso del autoguardado viejo, renombrar y empezar otro enseguida, recargar, abrir, deshacer, borrar, Esc, abrir archivo.
+   - `render-hash` vacía la biblioteca entre casos y mide después de un redibujo completo: idéntico a `main` en 3 × 9.
+   - Pendiente aparte: el primer dibujo de un mapa no siempre coincide con redibujarlo (17 de 27 casos, también en `main`); ver por qué.
 5. **Deshacer por comandos** (en vez de copias del estado), base para capas y mapas grandes.
 6. **Actualizaciones estilo ERIK** (ver abajo): con el build es natural publicar `version.json`.
 

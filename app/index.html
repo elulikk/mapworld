@@ -22,7 +22,7 @@
     <div class="grp">
       <button id="bNew" title="Nuevo mapa">✨ Nuevo</button>
       <button id="bReal" title="Transformar un lugar real del mundo">🌍 Mundo real</button>
-      <button id="bOpen" title="Abrir un mapa guardado (Ctrl+O, o arrastrá el archivo a la ventana)">📂 Abrir</button>
+      <button id="bOpen" title="Mis mundos: los mapas guardados en este dispositivo, o abrir un archivo (Ctrl+O, o arrastrá el archivo a la ventana)">📂 Abrir</button>
       <button id="bSave" title="Guardar el mapa en un archivo (Ctrl+S)">💾 Guardar</button>
       <button id="bExport" class="accent" title="Exportar como imagen PNG (Ctrl+E)">🖼️ Exportar PNG</button>
     </div>
@@ -64,7 +64,7 @@
   <div id="modal" class="modal hidden">
     <div class="card">
       <h2>Nuevo mapa</h2>
-      <p>¿Cómo querés empezar? El mapa actual se reemplaza (se puede deshacer con Ctrl+Z). Cada plantilla crea un mundo distinto cada vez.</p>
+      <p>¿Cómo querés empezar? El mapa actual queda guardado en 📂 Mis mundos. Cada plantilla crea un mundo distinto cada vez.</p>
       <div class="unsavedWarn hidden" id="newWarn">
         <span>⚠️ <b id="newWarnName"></b> tiene cambios sin guardar en archivo.</span>
         <button id="newSaveFirst">💾 Guardar primero</button>
@@ -83,6 +83,19 @@
         <button data-new="land"><span>🌾</span>Tierra vacía</button>
       </div>
       <button class="close" id="modalClose">Cancelar</button>
+    </div>
+  </div>
+
+  <div id="worldsModal" class="modal hidden">
+    <div class="card">
+      <h2>📂 Mis mundos</h2>
+      <p>Tus mapas se guardan solos en este dispositivo mientras los editás. Para pasarlos a otro dispositivo o compartirlos, guardalos en un archivo.</p>
+      <div class="worlds" id="worldsList"></div>
+      <p class="worldsEmpty hidden" id="worldsEmpty">Todavía no hay mundos guardados.</p>
+      <div class="worldsActions">
+        <button id="worldsFile">📄 Abrir archivo…</button>
+        <button class="close" id="worldsClose">Cerrar</button>
+      </div>
     </div>
   </div>
 
@@ -121,6 +134,7 @@
       <button class="keysLink" id="aboutKeys">⌨️ Ver atajos de teclado <kbd>?</kbd></button>
       <h3>Novedades</h3>
       <ul class="changelog">
+        <li><b>21/12/2026</b> 📂 Mis mundos: cada mapa se guarda solo en tu dispositivo, sin el límite de tamaño de antes, y empezar uno nuevo ya no reemplaza al anterior. Desde Abrir (Ctrl+O) los ves todos con su miniatura, los abrís o los borrás. Los archivos ahora guardan mundos con mapas y capas, listos para lo que viene; los de antes se abren igual.</li>
         <li><b>20/12/2026</b> MapWorld estrena motor por dentro: código ordenado en módulos y armado con Vite, la app baja en un solo archivo comprimido y queda la base lista para mapas más grandes, capas y mundos enlazados. Todo se ve y funciona igual.</li>
         <li><b>16/12/2026</b> Mapas de ejemplo: los lugares reales que inspiraron GTA, Skyrim, The Witcher, Ghost of Tsushima, Red Dead y Assassin's Creed, listos para abrir y editar.</li>
         <li><b>16/12/2026</b> «Mundo real» dibuja mejor las costas con islas: ya no aparecen franjas de tierra cruzando el mar.</li>
@@ -155,7 +169,7 @@
       <h3>Archivo e historial</h3>
       <dl class="keys">
         <dt><kbd>Ctrl</kbd> <kbd>S</kbd></dt><dd>Guardar el mapa</dd>
-        <dt><kbd>Ctrl</kbd> <kbd>O</kbd></dt><dd>Abrir un mapa guardado (o arrastralo a la ventana)</dd>
+        <dt><kbd>Ctrl</kbd> <kbd>O</kbd></dt><dd>Mis mundos: abrir un mapa guardado en el dispositivo o un archivo (también podés arrastrarlo a la ventana)</dd>
         <dt><kbd>Ctrl</kbd> <kbd>E</kbd></dt><dd>Exportar como imagen PNG</dd>
         <dt><kbd>Ctrl</kbd> <kbd>Z</kbd></dt><dd>Deshacer</dd>
         <dt><kbd>Ctrl</kbd> <kbd>Y</kbd></dt><dd>Rehacer (también Ctrl+Shift+Z)</dd>

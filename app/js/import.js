@@ -471,8 +471,8 @@ async function doImport() {
     await new Promise((r) => setTimeout(r, 30));
     const res = convert(data, b, km);
     if (res.empty) { status('No encontré datos en esa zona. Probá con otra.', true); return; }
-    MW.state.mpp = (km * 1000) / W; // metros por píxel, para estimar la capacidad de los edificios
     MW.app.replaceWorld(res.g, res.objs, $('realName').value.trim() || 'Mi lugar', $('realSkin').value, res.scale);
+    MW.state.mpp = (km * 1000) / W; // metros por píxel, para estimar la capacidad de los edificios (después: replaceWorld guarda el mundo anterior)
     close();
     MW.app.toast('¡Listo! ' + res.stats + (data.remark ? ' (incompleto: zona muy cargada)' : ''));
   } catch (e) {

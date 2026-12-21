@@ -2,14 +2,16 @@
 import { MW, W, H, $, S, R, toast } from './ctx.js';
 import { buildWorld, townData, templateObjects } from './generate.js';
 import { pushHistory } from './history.js';
-import { changed, loadData, setUnsaved, isUnsaved, startWorld } from './files.js';
+import { changed, loadData, setUnsaved, isUnsaved, startWorld, flush } from './files.js';
 import { select } from './tools.js';
 import { schedule, fit } from './view.js';
 import { markSkin, setScale, refreshPreviews } from './ui.js';
 import '../templates.js';
 import '../examples.js';
 
+// Cada mapa nuevo es otro mundo: antes de tocar nada, se guarda lo pendiente del mundo actual (flush)
 export function generate(type) {
+  flush();
   if (type === 'town') {
     const t = townData(S.terrain);
     pushHistory();
@@ -32,6 +34,7 @@ export function generate(type) {
 }
 
 function applyTemplate(tpl) {
+  flush();
   pushHistory();
   S.objects = templateObjects(S.terrain, tpl);
   S.skin = MW.SKINS[tpl.skin] ? tpl.skin : S.skin;
@@ -67,14 +70,14 @@ async function openExample(ex, btn) {
     if (!r.ok) throw new Error(r.status);
     const d = await r.json();
     $('modal').classList.add('hidden');
-    pushHistory(); loadData(d); changed(); setUnsaved(false); fit();
+    flush(); pushHistory(); loadData(d); changed(); setUnsaved(false); fit();
     toast('Ejemplo: «' + ex.name + '» · Ctrl+Z para volver');
   } catch (e) {
     toast('No pude abrir el ejemplo (¿hay conexión?)');
   } finally { btn.classList.remove('loading'); }
 }
 
-export function closeModals() { for (const id of ['modal', 'aboutModal', 'keysModal']) $(id).classList.add('hidden'); }
+export function closeModals() { for (const id of ['modal', 'aboutModal', 'keysModal', 'worldsModal']) $(id).classList.add('hidden'); }
 export function toggleKeys() { $('keysModal').classList.toggle('hidden'); }
 
 export function initDialogs() {

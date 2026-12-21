@@ -1,6 +1,6 @@
 // MapWorld — hash de píxeles del render (no corre en Vitest: necesita un navegador).
 // Abre un build (dist/app/ por defecto) en Chromium, carga cada ejemplo con cada estilo por el
-// autoguardado y calcula un hash del canvas. Sirve para comprobar que un cambio de código no cambia
+// autoguardado v1 (el de antes de la biblioteca: también prueba la migración) y calcula un hash del canvas. Sirve para comprobar que un cambio de código no cambia
 // el dibujo: correrlo sobre el build de antes y el de después y comparar.
 //
 //   npm run build && node test/render-hash.mjs [carpeta-del-build] > /tmp/despues.json
@@ -46,32 +46,43 @@ function hashCanvas() {
   return (h >>> 0).toString(16).padStart(8, '0');
 }
 
-// Calentamiento: la primera visita baja las fuentes; sin esto el primer caso sale distinto
-await page.goto(base + 'index.html');
-await page.waitForLoadState('networkidle');
-await page.evaluate(() => Promise.all(MW.FONTS.map((f) => document.fonts.load(f).catch(() => null))));
-await page.waitForTimeout(1500);
+// Un caso: almacenamiento limpio con solo el autoguardado v1 del ejemplo (también prueba la migración),
+// preparado desde una página del mismo sitio sin la app (así la base de la biblioteca no queda abierta y se
+// puede borrar); después se abre la app y se mide.
+async function measure(data, skin, label) {
+  await page.goto(base + 'manifest.webmanifest');
+  await page.evaluate(async (d) => {
+    await new Promise((ok) => { const q = indexedDB.deleteDatabase('mapworld'); q.onsuccess = q.onerror = q.onblocked = ok; });
+    localStorage.clear();
+    localStorage.setItem('mapworld.autosave.v1', JSON.stringify(d));
+  }, { ...data, skin });
+  await page.goto(base + 'index.html');
+  await page.waitForLoadState('networkidle');
+  await page.evaluate(() => Promise.all(MW.FONTS.map((f) => document.fonts.load(f).catch(() => null))).then(() => document.fonts.ready));
+  // Redibujo completo: el primer dibujo de un mapa no siempre coincide con redibujarlo (depende de cuándo
+  // se dibuja, ver ROADMAP); se mide el estado estable, el mismo que se ve después de cualquier edición.
+  await page.waitForTimeout(700);
+  await page.evaluate(() => MW.app.dirty(true));
+  // Las fuentes web llegan por partes: medir hasta que dos lecturas seguidas den igual
+  let prev = '', h = '';
+  for (let n = 0; n < 20; n++) {
+    await page.waitForTimeout(700);
+    h = await page.evaluate(hashCanvas);
+    if (h === prev) break;
+    prev = h;
+  }
+  if (h !== prev) errors.push(label + ': el render no se estabilizó');
+  return h;
+}
+
+const load = async (map) => JSON.parse(await readFile(join(root, 'examples', map + '.mapworld.json'), 'utf-8'));
+// Calentamiento: el primer caso con las fuentes sin bajar sale distinto; se mide una vez y se descarta
+await measure(await load(MAPS[0]), SKINS[0], 'calentamiento');
 
 const out = {};
 for (const map of MAPS) {
-  const data = JSON.parse(await readFile(join(root, 'examples', map + '.mapworld.json'), 'utf-8'));
-  for (const skin of SKINS) {
-    await page.goto(base + 'index.html');
-    await page.evaluate((d) => { localStorage.clear(); localStorage.setItem('mapworld.autosave.v1', JSON.stringify(d)); }, { ...data, skin });
-    await page.reload();
-    await page.waitForLoadState('networkidle');
-    await page.evaluate(() => Promise.all(MW.FONTS.map((f) => document.fonts.load(f).catch(() => null))).then(() => document.fonts.ready));
-    // Las fuentes web llegan por partes: medir hasta que dos lecturas seguidas den igual
-    let prev = '', h = '';
-    for (let n = 0; n < 20; n++) {
-      await page.waitForTimeout(700);
-      h = await page.evaluate(hashCanvas);
-      if (h === prev) break;
-      prev = h;
-    }
-    if (h !== prev) errors.push(map + '/' + skin + ': el render no se estabilizó');
-    out[map + '/' + skin] = h;
-  }
+  const data = await load(map);
+  for (const skin of SKINS) out[map + '/' + skin] = await measure(data, skin, map + '/' + skin);
 }
 await browser.close();
 server.close();
