@@ -10,8 +10,8 @@ const leer = (f: string) => JSON.parse(readFileSync(new URL(f, dir), 'utf-8'));
 
 // Guarda sin cambios lo que se abrió
 const reguardar = (w: WorldFile) => {
-  const { doc, map, objects } = openMap(w);
-  return saveMap(doc, { name: map.name, skin: map.skin, scale: map.scale, mpp: map.mpp, terrain: currentMap(w).terrain, objects });
+  const { doc, map, terrain, objects } = openMap(w);
+  return saveMap(doc, { name: map.name, skin: map.skin, scale: map.scale, mpp: map.mpp, terrain, objects });
 };
 
 describe('migración desde v1', () => {
@@ -85,7 +85,8 @@ describe('abrir y guardar', () => {
   }
 
   it('openMap da los objetos del mapa abierto en orden de capas, con su capa', () => {
-    const { objects, map, doc } = openMap(mundo());
+    const { objects, map, doc, terrain } = openMap(mundo());
+    expect(terrain).toBe('AAA=');
     expect(objects.map((o) => o.id)).toEqual(['a1', 'a2', 'n1']);
     expect(objects[2].layer).toBe('notas');
     expect(map.terrain).toBe('');

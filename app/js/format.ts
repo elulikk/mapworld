@@ -171,13 +171,14 @@ export function currentMap(w: WorldFile): MapDoc {
 
 /**
  * Prepara el mapa abierto para editarlo: devuelve sus objetos en una lista plana (en orden de capas,
- * cada uno con `layer`) y el mundo sin esos objetos ni el terreno (se rearma al guardar con saveMap).
+ * cada uno con `layer`), su terreno, y el mundo sin esos objetos ni el terreno (se rearma al guardar con
+ * saveMap). Ojo: `map` es el mapa sin terreno ni objetos; el terreno es `terrain`.
  */
-export function openMap(w: WorldFile): { doc: WorldFile; map: MapDoc; objects: MapObject[] } {
+export function openMap(w: WorldFile): { doc: WorldFile; map: MapDoc; terrain: string; objects: MapObject[] } {
   const map = currentMap(w), objects: MapObject[] = [];
   for (const l of map.layers) for (const o of l.objects) objects.push({ ...o, layer: l.id });
   const bare: MapDoc = { ...map, terrain: '', layers: map.layers.map((l) => ({ ...l, objects: [] })) };
-  return { doc: { ...w, maps: w.maps.map((m) => (m === map ? bare : m)) }, map: bare, objects };
+  return { doc: { ...w, maps: w.maps.map((m) => (m === map ? bare : m)) }, map: bare, terrain: map.terrain, objects };
 }
 
 /** Lo que el editor tiene del mapa abierto. */

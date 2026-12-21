@@ -40,11 +40,11 @@ export function flush() { if (saveTimer) { clearTimeout(saveTimer); saveTimer = 
 // d viene de JSON.parse, de cualquier versión: migrate lo valida y lo pasa a v2 (lanza FormatError si no sirve)
 /** @param {unknown} d */
 export function loadData(d) {
-  const { doc, map, objects } = openMap(migrate(d));
+  const { doc, map, terrain, objects } = openMap(migrate(d));
   S.doc = doc;
   S.name = map.name; $('mapName').value = S.name;
   S.skin = MW.SKINS[map.skin] ? map.skin : 'pergamino';
-  S.terrain.setGrid(MW.Terrain.decode(map.terrain, S.terrain.grid.length));
+  S.terrain.setGrid(MW.Terrain.decode(terrain, S.terrain.grid.length));
   S.objects = objects;
   S.mpp = map.mpp;
   S.lineRev++; select(null); markSkin(); setScale(map.scale, true); refreshPreviews(); R.dirty = true; schedule();
