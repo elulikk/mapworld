@@ -31,7 +31,11 @@ Por qué tocar el motor ahora: hoy todo cuelga de un objeto global `MW` (archivo
    - 9 tests nuevos (89) con `fake-indexeddb`, incluido un mundo de más de 5 MB. Prueba en Chromium: paso del autoguardado viejo, renombrar y empezar otro enseguida, recargar, abrir, deshacer, borrar, Esc, abrir archivo.
    - `render-hash` vacía la biblioteca entre casos y mide después de un redibujo completo: idéntico a `main` en 3 × 9.
    - Pendiente aparte: el primer dibujo de un mapa no siempre coincide con redibujarlo (17 de 27 casos, también en `main`); ver por qué.
-5. **Deshacer por comandos** (en vez de copias del estado), base para capas y mapas grandes.
+5. ~~**Deshacer por comandos**~~ ✅ (2026-12-22, sin publicar):
+   - `app/js/history.ts`: cada paso guarda solo lo que cambió (objetos quitados, agregados y modificados con su posición; el recuadro tocado del terreno, como XOR comprimido; mundo, nombre, estilo, escala y mpp). El comando sale de comparar antes y después, así los efectos de una edición (agua que borra árboles, calle que limpia y arma puentes) entran solos. Un gesto entero es un paso; el tope sigue en 60.
+   - En memoria además queda una sola copia del mapa, la base de la comparación.
+   - Medido en Chromium con Los Ángeles (1068 objetos), 60 pasos de mover un objeto: historial de **11,9 MB → 0,55 MB**; abrir un paso 2,5 → 3,4 ms; deshacer 3,3 → 2,9 ms; rehacer 3,2 → 2,8 ms.
+   - 29 tests nuevos (118) y prueba en Chromium de 21 ediciones con deshacer y rehacer; render idéntico a `main` en 3 × 9.
 6. **Actualizaciones estilo ERIK** (ver abajo): con el build es natural publicar `version.json`.
 
 ### Fase 1 — Motor de render por mosaicos

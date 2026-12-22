@@ -3,7 +3,7 @@
 // y abre el último mapa (o genera un continente nuevo).
 import { MW, $, S, R, E, toast } from './ctx.js';
 import { kindNames } from './catalog.js';
-import { pushHistory, undoStack, updUndo } from './history.js';
+import { pushHistory, clearHistory, updUndo } from './history.js';
 import { changed, setUnsaved, loadAutosave, initFiles, startWorld, flush } from './files.js';
 import { select, removeObj } from './tools.js';
 import { schedule, fit } from './view.js';
@@ -49,7 +49,7 @@ MW.app = {
 buildSkins(); buildPalette(); markScale(); setTool('terrain', 'grass'); updUndo();
 // El último mundo sale de la biblioteca del dispositivo (IndexedDB, asíncrona); si no hay, uno nuevo
 loadAutosave().then((loaded) => {
-  if (!loaded) { generate('continent'); undoStack.length = 0; updUndo(); setUnsaved(false); }
+  if (!loaded) { generate('continent'); clearHistory(); setUnsaved(false); }
   else toast('Se recuperó «' + S.name + '» de tu última sesión');
 });
 if (document.fonts) {

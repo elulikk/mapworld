@@ -1,7 +1,7 @@
 // MapWorld — editor: entrada del usuario (mouse, dedos, rueda, teclado) y edición de textos en el mapa.
 import { MW, $, S, R, E, sizes, canvas, view, toast } from './ctx.js';
 import { SIZE } from './catalog.js';
-import { pushHistory, undoStack, restore, updUndo, undo, redo } from './history.js';
+import { pushHistory, historyMark, rollbackHistory, undo, redo } from './history.js';
 import { changed } from './files.js';
 import {
   hitTest, select, removeObj, genBuildings, brushStamps, addStamp, paintSeg, eraseAt, clearUnder, addBridges,
@@ -47,7 +47,7 @@ function closeLabel(commit) {
 // ------------------------------------------------------------ puntero (mouse y dedos)
 // Dos dedos (celular): zoom con pellizco y paneo; cancelan el trazo que haya empezado el primer dedo
 const touches = new Map();
-let pinch = null, downHist = 0;
+let pinch = null, downHist = 0; // marca del historial al apoyar el primer dedo
 function pinchInfo() {
   const r = canvas.getBoundingClientRect(), [a, b] = [...touches.values()];
   return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2 - r.left, y: (a.y + b.y) / 2 - r.top };
@@ -59,14 +59,14 @@ function pointerDown(e) {
     if (touches.size === 2) {
       // lo que alcanzó a hacer el primer dedo se deshace sin dejar rastro en el historial
       E.drag = null;
-      if (undoStack.length > downHist) { const s0 = undoStack[downHist]; undoStack.length = downHist; restore(s0); updUndo(); }
+      rollbackHistory(downHist);
       const i = pinchInfo();
       pinch = { d: i.d, mx: (i.x - view.ox) / view.z, my: (i.y - view.oy) / view.z, z: view.z };
     }
     if (touches.size >= 2) return;
   }
   if (liState) { closeLabel(true); return; }
-  downHist = undoStack.length;
+  downHist = historyMark();
   canvas.setPointerCapture(e.pointerId);
   const p = toMap(e), tool = E.tool;
   if (e.button === 1 || e.button === 2 || E.spaceDown || tool.g === 'pan') {

@@ -4,7 +4,7 @@
 import { MW, W, H, $, S, R, toast } from './ctx.js';
 import { migrate, openMap, saveMap, newWorld, newMap, FormatError } from '../format.ts';
 import { saveWorld, loadLast } from '../store.ts';
-import { pushHistory, undoStack, updUndo } from './history.js';
+import { pushHistory, cancelHistory } from './history.js';
 import { select } from './tools.js';
 import { schedule, fit } from './view.js';
 import { markSkin, setScale, refreshPreviews } from './ui.js';
@@ -102,7 +102,7 @@ function openFile(f) {
   const rd = new FileReader();
   rd.onload = () => {
     try { flush(); pushHistory(); loadData(JSON.parse(String(rd.result))); changed(); setUnsaved(false); fit(); toast('Mapa abierto: «' + S.name + '» · Ctrl+Z para volver'); }
-    catch (err) { undoStack.pop(); updUndo(); toast(err instanceof FormatError ? err.message : 'No pude abrir ese archivo'); }
+    catch (err) { cancelHistory(); toast(err instanceof FormatError ? err.message : 'No pude abrir ese archivo'); }
   };
   rd.readAsText(f);
 }

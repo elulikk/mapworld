@@ -3,7 +3,7 @@
 import { $, S, toast } from './ctx.js';
 import { listWorlds, loadWorld, deleteWorld } from '../store.ts';
 import { flush, loadData, setUnsaved, changed } from './files.js';
-import { pushHistory, undoStack, updUndo } from './history.js';
+import { pushHistory, cancelHistory } from './history.js';
 import { fit } from './view.js';
 
 const esc = (/** @type {string} */ s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
@@ -56,7 +56,7 @@ async function open(id) {
   const meta = (await listWorlds()).find((m) => m.id === id);
   pushHistory();
   try { loadData(w); }
-  catch (e) { undoStack.pop(); updUndo(); toast('No pude abrir ese mundo'); return; }
+  catch (e) { cancelHistory(); toast('No pude abrir ese mundo'); return; }
   changed(); setUnsaved(!!(meta && meta.unsaved)); fit();
   toast('Abierto: «' + S.name + '» · Ctrl+Z para volver');
 }

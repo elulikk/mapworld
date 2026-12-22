@@ -1,39 +1,55 @@
 // @ts-check
-// MapWorld — editor: historial de deshacer / rehacer (copias del terreno, de los objetos y de qué mundo es).
-import { MW, $, S, R, toast } from './ctx.js';
+// MapWorld — editor: deshacer / rehacer sobre el mapa abierto. El historial guarda cambios, no copias
+// (ver ../history.ts); acá se aplican al estado, a la interfaz y al autoguardado.
+import { MW, $, S, R, E, toast } from './ctx.js';
+import { History } from '../history.ts';
 import { select } from './tools.js';
 import { schedule } from './view.js';
 import { changed } from './files.js';
 import { markSkin, setScale, refreshPreviews } from './ui.js';
 
-/**
- * Copia de los objetos (JSON), de la grilla y del mundo al que pertenecen, con su nombre, estilo y escala:
- * deshacer después de abrir otro mundo tiene que volver al anterior entero, no mezclar uno con el otro.
- * @typedef {{ o: string, g: Uint8Array, d: import('./types.ts').WorldFile, name: string, skin: string,
- *   scale: import('./types.ts').Scale, mpp: number | null }} Snapshot
- */
-/** @type {Snapshot[]} */
-export const undoStack = [];
-/** @type {Snapshot[]} */
-export const redoStack = [];
-// Los campos que empiezan con _ son cachés de dibujo: no se guardan
-/** @param {import('./types.ts').MapObject[]} objs */
-export const ser = (objs) => JSON.stringify(objs, (k, v) => (k[0] === '_' ? undefined : v));
-/** @returns {Snapshot} */
-const snap = () => ({ o: ser(S.objects), g: S.terrain.grid.slice(), d: S.doc, name: S.name, skin: S.skin, scale: S.scale, mpp: S.mpp || null }); // S.doc no se modifica: se reemplaza
+const hist = new History(S.terrain.gw);
 
-export function pushHistory() {
-  undoStack.push(snap()); if (undoStack.length > 60) undoStack.shift();
-  redoStack.length = 0; updUndo();
+/** @returns {import('../history.ts').MapState} */
+const state = () => ({ objects: S.objects, grid: S.terrain.grid, doc: S.doc, name: S.name, skin: S.skin, scale: S.scale, mpp: S.mpp || null });
+
+/** Abrir un paso: llamarlo antes de modificar el mapa. Todo lo que cambie hasta el próximo entra en este. */
+export function pushHistory() { hist.push(state()); updUndo(); }
+/** Lo que se iba a hacer falló sin cambiar nada: el paso recién abierto no cuenta. */
+export function cancelHistory() { hist.cancel(); updUndo(); }
+export function clearHistory() { hist.clear(); updUndo(); }
+export const historyMark = () => hist.mark;
+/** Deshacer sin dejar rastro lo hecho desde la marca. @param {number} mark */
+export function rollbackHistory(mark) {
+  const list = hist.rollback(state(), mark);
+  for (const c of list) restore(c);
+  updUndo();
 }
-/** @param {Snapshot} s */
-export function restore(s) {
-  S.objects = JSON.parse(s.o); S.terrain.setGrid(s.g.slice()); S.doc = s.d; S.mpp = s.mpp; S.lineRev++;
-  if (s.name !== S.name) { S.name = s.name; $('mapName').value = S.name; }
-  if (s.skin !== S.skin && MW.SKINS[s.skin]) { S.skin = s.skin; markSkin(); refreshPreviews(); }
-  if (s.scale !== S.scale) setScale(s.scale, true);
+
+/** @param {import('../history.ts').Change} c */
+function restore(c) {
+  const m = c.meta;
+  S.objects = c.objects; if (c.grid) S.terrain.setGrid(c.grid);
+  if (m.doc) S.doc = m.doc;
+  if (m.mpp !== undefined) S.mpp = m.mpp;
+  S.lineRev++;
+  if (m.name !== undefined) { S.name = m.name; $('mapName').value = S.name; }
+  if (m.skin !== undefined && MW.SKINS[m.skin]) { S.skin = m.skin; markSkin(); refreshPreviews(); }
+  if (m.scale !== undefined && m.scale !== S.scale) setScale(m.scale, true);
   select(null); R.dirty = true; schedule(); changed();
 }
-export function undo() { if (!undoStack.length) return; redoStack.push(snap()); restore(/** @type {Snapshot} */ (undoStack.pop())); updUndo(); toast('Deshecho' + (undoStack.length ? ' · ' + undoStack.length + ' más' : ' · nada más para deshacer')); }
-export function redo() { if (!redoStack.length) return; undoStack.push(snap()); restore(/** @type {Snapshot} */ (redoStack.pop())); updUndo(); toast('Rehecho' + (redoStack.length ? ' · ' + redoStack.length + ' más' : '')); }
-export function updUndo() { $('bUndo').disabled = !undoStack.length; $('bRedo').disabled = !redoStack.length; }
+// Deshacer en medio de un gesto (Ctrl+Z pintando o arrastrando) lo corta: lo que siguiera no quedaría en el historial
+function cutDrag() { if (E.drag && E.drag.type !== 'pan' && E.drag.type !== 'line') E.drag = null; }
+export function undo() {
+  if (!hist.undoCount) return;
+  cutDrag(); restore(/** @type {import('../history.ts').Change} */ (hist.undo(state()))); updUndo();
+  const n = hist.undoCount;
+  toast('Deshecho' + (n ? ' · ' + n + ' más' : ' · nada más para deshacer'));
+}
+export function redo() {
+  if (!hist.redoCount) return;
+  cutDrag(); restore(/** @type {import('../history.ts').Change} */ (hist.redo(state()))); updUndo();
+  const n = hist.redoCount;
+  toast('Rehecho' + (n ? ' · ' + n + ' más' : ''));
+}
+export function updUndo() { $('bUndo').disabled = !hist.undoCount; $('bRedo').disabled = !hist.redoCount; }
