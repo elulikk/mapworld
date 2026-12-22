@@ -1,7 +1,7 @@
 {
   "name": "mapworld",
   "private": true,
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "MapWorld — editor de mapas de fantasía, pueblos y lugares reales. Tiniebla Studio.",
   "type": "module",
   "scripts": {
