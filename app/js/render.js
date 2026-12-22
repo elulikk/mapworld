@@ -236,7 +236,13 @@ function objBox(o) {
 }
 const touches = (b, r) => b[2] >= r[0] && b[0] <= r[2] && b[3] >= r[1] && b[1] <= r[3];
 
+// El dibujo no deja estado en el contexto (save/restore): así cada dibujo arranca igual, sea el primero
+// en un lienzo nuevo o un redibujo sobre el mismo lienzo. Todo lo que traza fija su propio estilo.
 Renderer.prototype.draw = function (ctx, opt) {
+  ctx.save();
+  try { this._draw(ctx, opt); } finally { ctx.restore(); }
+};
+Renderer.prototype._draw = function (ctx, opt) {
   const st0 = this.state, sk = MW.SKINS[st0.skin], T = st0.terrain, W = st0.w, H = st0.h, D = MW.draw;
   const withPaper = !opt || opt.paper !== false, rect = opt && opt.rect;
   const hid = this.hidden;
@@ -275,11 +281,12 @@ Renderer.prototype.draw = function (ctx, opt) {
     const wl = rect ? T.localPath(1, [rect[0] - sm, rect[1] - sm, rect[2] + sm, rect[3] + sm]) : wp;
     ctx.fillStyle = ws.fill; ctx.fill(wp);
     ctx.save(); ctx.clip(wp);
-    ctx.lineJoin = 'round';
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     for (const [w, c] of ws.strokes) { ctx.lineWidth = w; ctx.strokeStyle = c; ctx.stroke(wl); }
     D.biome(ctx, sk, 'water', G.water, 1, rect);
     ctx.restore();
     if (sk.glow) { ctx.save(); ctx.shadowColor = sk.glow; ctx.shadowBlur = 10; }
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     ctx.lineWidth = ws.coast[0]; ctx.strokeStyle = ws.coast[1]; ctx.stroke(wl);
     if (sk.glow) ctx.restore();
     // desembocaduras: el relleno del río tapa la línea de costa, así el río entra al mar o al lago sin borde

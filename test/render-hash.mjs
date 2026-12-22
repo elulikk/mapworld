@@ -1,7 +1,8 @@
 // MapWorld — hash de píxeles del render (no corre en Vitest: necesita un navegador).
 // Abre un build (dist/app/ por defecto) en Chromium, carga cada ejemplo con cada estilo por el
 // autoguardado v1 (el de antes de la biblioteca: también prueba la migración) y calcula un hash del canvas. Sirve para comprobar que un cambio de código no cambia
-// el dibujo: correrlo sobre el build de antes y el de después y comparar.
+// el dibujo: correrlo sobre el build de antes y el de después y comparar. Cada caso se mide en el primer
+// dibujo y después de un redibujo completo, y si no coinciden se avisa como error.
 //
 //   npm run build && node test/render-hash.mjs [carpeta-del-build] > /tmp/despues.json
 //
@@ -59,11 +60,18 @@ async function measure(data, skin, label) {
   await page.goto(base + 'index.html');
   await page.waitForLoadState('networkidle');
   await page.evaluate(() => Promise.all(MW.FONTS.map((f) => document.fonts.load(f).catch(() => null))).then(() => document.fonts.ready));
-  // Redibujo completo: el primer dibujo de un mapa no siempre coincide con redibujarlo (depende de cuándo
-  // se dibuja, ver ROADMAP); se mide el estado estable, el mismo que se ve después de cualquier edición.
-  await page.waitForTimeout(700);
+  // Se mide dos veces: el primer dibujo del mapa recién abierto y después de un redibujo completo
+  // (MW.app.dirty(true): sube lineRev y rehace todo). Tienen que dar igual: el render no depende de si
+  // el lienzo ya se usó ni de cuándo se dibuja.
+  const first = await stable(label + ' (primer dibujo)');
   await page.evaluate(() => MW.app.dirty(true));
-  // Las fuentes web llegan por partes: medir hasta que dos lecturas seguidas den igual
+  const again = await stable(label + ' (redibujo)');
+  if (first !== again) errors.push(label + ': el primer dibujo (' + first + ') no coincide con el redibujo (' + again + ')');
+  return again;
+}
+
+// Las fuentes web llegan por partes: medir hasta que dos lecturas seguidas den igual
+async function stable(label) {
   let prev = '', h = '';
   for (let n = 0; n < 20; n++) {
     await page.waitForTimeout(700);
@@ -78,6 +86,7 @@ async function measure(data, skin, label) {
 const load = async (map) => JSON.parse(await readFile(join(root, 'examples', map + '.mapworld.json'), 'utf-8'));
 // Calentamiento: el primer caso con las fuentes sin bajar sale distinto; se mide una vez y se descarta
 await measure(await load(MAPS[0]), SKINS[0], 'calentamiento');
+errors.length = 0;
 
 const out = {};
 for (const map of MAPS) {

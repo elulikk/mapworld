@@ -684,7 +684,7 @@ D.linePass = function (ctx, sk0, o, pass) {
   const sk = D.tinted(sk0, o);
   if (o.kind === 'river') {
     const path = D.riverPath(o);
-    if (pass === 0) { ctx.strokeStyle = sk.river.bank; ctx.lineWidth = sk.river.lw * 2; ctx.lineJoin = 'round'; ctx.stroke(path); }
+    if (pass === 0) { ctx.strokeStyle = sk.river.bank; ctx.lineWidth = sk.river.lw * 2; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.stroke(path); }
     else if (pass === 1) { ctx.fillStyle = sk.river.fill; ctx.fill(path); }
     return;
   }
